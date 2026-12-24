@@ -1,7 +1,4 @@
-import { DISHES, SETTINGS } from './dishes.js';
-const KEY = 'next-meal';
-const fresh = () => ({ version: 5, dishes: structuredClone(DISHES), settings: SETTINGS, days: {}, pins: {}, extras: {}, away: {}, skips: {}, veg: [], theme: 'turmeric' });
-let state, past = [];
+import { DISHES } from './dishes.js';
 
 // Brings meals saved by an older version up to date.
 export function migrate(s) {
@@ -16,18 +13,3 @@ export function migrate(s) {
   if (v < 5) change((d) => (d.role === 'full' && DISHES.some((x) => x.id === d.id && x.alsoLunch) ? { ...d, role: 'breakfast', alsoLunch: true } : d));
   return { ...s, version: Math.max(v, 5) };
 }
-
-export function load() {
-  let raw = null;
-  try { raw = localStorage.getItem(KEY); state = raw ? { ...fresh(), ...migrate(JSON.parse(raw)) } : fresh(); }
-  catch { if (raw) localStorage.setItem(KEY + '-unreadable', raw); state = fresh(); }
-  navigator.storage?.persist?.();
-  return state;
-}
-export const get = () => state;
-export function set(next, { undoable = true } = {}) {
-  if (undoable) past = [...past.slice(-19), state];
-  state = next;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
-}
-export function undo() { if (!past.length) return false; const p = past.pop(); set({ ...p, theme: state.theme }, { undoable: false }); return true; }

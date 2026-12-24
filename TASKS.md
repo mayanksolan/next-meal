@@ -2,7 +2,7 @@
 
 The agreed plan, rules, dishes and colours are in PRODUCT.md. Approved mockups are in `mockups/` (open `all-screens.html`), with every option we looked at here: https://claude.ai/artifact/AvNvVcec8FqQ9ot9fhHw3X
 
-Run it with `npm start`, then open http://localhost:8792. Run the checks with `npm test`.
+Run `npm install` once, then `npm start`, and open http://localhost:8792. Run the checks with `npm test`. `npm run build` makes the files to put online, in `dist/`.
 
 ## Done (23 December 2026)
 
@@ -17,6 +17,7 @@ Run it with `npm start`, then open http://localhost:8792. Run the checks with `n
 - [x] Project on GitHub, private (24 December)
 - [x] Breakfast suggestion on Today and in the calendar (24 December)
 - [x] Eating out and food delivered, for any meal (24 December)
+- [x] Converted to React; same screens and behaviour (24 December)
 
 ## Next
 

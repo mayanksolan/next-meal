@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readName, readKind, readOften, readYesNo, traits, sameName } from '../public/js/adddish.js';
-import { DISHES } from '../public/js/dishes.js';
+import { readName, readKind, readOften, readYesNo, traits, sameName } from '../src/logic/adddish.js';
+import { DISHES } from '../src/logic/dishes.js';
 
 test('name on its own', () => { for (const t of ['malai kofta', "it's called malai kofta", 'add malai kofta', 'the dish is malai kofta', 'Malai Kofta.']) assert.deepEqual(readName(t), { name: 'Malai kofta' }, t); });
 test('name with the kind and rhythm in one go', () => assert.deepEqual(readName("malai kofta it's a sabji every two weeks"), { name: 'Malai kofta', role: 'sabji', every: 14 }));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DISHES } from '../public/js/dishes.js';
-import { understand, findDishes } from '../public/js/understand.js';
+import { DISHES } from '../src/logic/dishes.js';
+import { understand, findDishes } from '../src/logic/understand.js';
 const u = (...t) => understand(t, DISHES);
 const ids = (t) => findDishes(t, DISHES).map((d) => d.id);
 

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DISHES, SETTINGS } from '../public/js/dishes.js';
-import { migrate } from '../public/js/store.js';
-import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, breakfasts, awayOn, setAway, clearAway, nextCookDay } from '../public/js/rules.js';
+import { DISHES, SETTINGS } from '../src/logic/dishes.js';
+import { migrate } from '../src/logic/migrate.js';
+import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, breakfasts, awayOn, setAway, clearAway, nextCookDay } from '../src/logic/rules.js';
 
 const state = (log = {}, more = {}) => ({ dishes: structuredClone(DISHES), settings: SETTINGS, days: log, pins: {}, skips: {}, veg: [], ...more });
 const on = (...ids) => ({ dishes: ids });

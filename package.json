@@ -2,5 +2,18 @@
   "name": "next-meal",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/*.test.js", "start": "python3 -m http.server 8792 --bind 127.0.0.1 --directory public" }
+  "scripts": {
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
 }
