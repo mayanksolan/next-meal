@@ -1,3 +1,5 @@
+import { tr } from '../logic/lang.js';
+
 // The phone's own speaking and listening. Everything still works by touch without it.
 const Recogniser = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 export const canListen = Boolean(Recogniser);
@@ -11,8 +13,8 @@ export function speak(text) {
     synth.cancel();
     // Kept in `speaking`, because Chrome can lose one that nothing holds on to, and never say it ended.
     const u = speaking = new SpeechSynthesisUtterance(text), voices = synth.getVoices();
-    u.lang = 'en-IN'; u.rate = 0.95;
-    u.voice = voices.find((v) => v.lang.replace('_', '-') === 'en-IN') ?? null;
+    u.lang = tr('en-IN', 'hi-IN'); u.rate = 0.95;
+    u.voice = voices.find((v) => v.lang.replace('_', '-') === u.lang) ?? null;
     // Some phones never report the end, so also check whether it has gone quiet, and never wait for ever.
     let started = false;
     const end = () => { clearTimeout(limit); clearInterval(check); if (speaking === u) speaking = null; done(); };
@@ -36,7 +38,7 @@ export async function tryMic() {
 const mustAsk = async () => { try { return (await navigator.permissions.query({ name: 'microphone' })).state === 'prompt'; } catch { return false; } };
 export function browserName() {
   const n = globalThis.navigator ?? {}, ua = n.userAgent ?? '';
-  return n.brave ? 'Brave' : [['SamsungBrowser', 'Samsung Internet'], ['EdgA?', 'Edge'], ['OPR', 'Opera'], ['Firefox', 'Firefox'], ['; wv', 'This app’s built-in browser'], ['Chrome', 'Chrome']].find(([k]) => new RegExp(k).test(ua))?.[1] ?? 'This browser';
+  return n.brave ? 'Brave' : [['SamsungBrowser', 'Samsung Internet'], ['EdgA?', 'Edge'], ['OPR', 'Opera'], ['Firefox', 'Firefox'], ['; wv', tr('This app’s built-in browser', 'इस ऐप का ब्राउज़र')], ['Chrome', 'Chrome']].find(([k]) => new RegExp(k).test(ua))?.[1] ?? tr('This browser', 'यह ब्राउज़र');
 }
 
 // Resolves to { heard: [guesses] } or { error }. `tell` hears { on } once the microphone is really
@@ -58,7 +60,7 @@ export async function listen(tell = () => {}) {
     let limit;
     const giveUp = (ms, make) => { clearTimeout(limit); limit = setTimeout(() => { const x = make(); r.abort(); end(x); }, ms); };
     giveUp(limits.start, () => ({ error: 'no-start' }));
-    r.lang = 'en-IN'; r.maxAlternatives = 5; r.interimResults = true;
+    r.lang = tr('en-IN', 'hi-IN'); r.maxAlternatives = 5; r.interimResults = true;
     r.onstart = () => { giveUp(limits.silence, answer); if (active === r) tell({ on: true }); };
     r.onresult = (e) => {
       const last = e.results[e.results.length - 1], heard = Array.from(last, (a) => a.transcript).filter((t) => t.trim());

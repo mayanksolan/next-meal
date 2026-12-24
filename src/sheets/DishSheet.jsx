@@ -1,41 +1,49 @@
 import { byId } from '../logic/rules.js';
+import { without } from '../logic/household.js';
 import { traits } from '../logic/adddish.js';
+import { tr } from '../logic/lang.js';
+import { cap, nameOf } from '../logic/words.js';
+import { isHindi, romanName } from '../logic/hindi.js';
 import { save } from '../state/save.js';
 import { useHousehold } from '../state/hooks.js';
 
-const KINDS = { dal: 'Dal', sabji: 'Sabji', full: 'Full lunch on its own', breakfast: 'Breakfast', sweet: 'Sweet' };
-const OFTEN = { 7: 'Every week', 14: 'Every 2 weeks', 21: 'Every 3 weeks', 35: 'About once a month' };
-const TICKS = { saturday: 'Suggest only on Saturdays (dal)', winter: 'Winter only', soak: 'Needs soaking overnight', alsoLunch: 'Sometimes for lunch too (breakfast)', quick: 'Quick to make' };
+const kinds = () => ({ dal: tr('Dal', 'दाल'), sabji: tr('Sabji', 'सब्ज़ी'), full: tr('Full lunch on its own', 'अपने आप में पूरा खाना'), breakfast: tr('Breakfast', 'नाश्ता'), sweet: tr('Sweet', 'मीठा') });
+const rhythms = () => ({ 7: tr('Every week', 'हर हफ़्ते'), 14: tr('Every 2 weeks', 'दो हफ़्ते में एक बार'), 21: tr('Every 3 weeks', 'तीन हफ़्ते में एक बार'), 35: tr('About once a month', 'महीने में एक बार') });
+const ticks = () => ({ saturday: tr('Suggest only on Saturdays (dal)', 'सिर्फ़ शनिवार को सुझाएं (दाल)'), winter: tr('Winter only', 'सिर्फ़ सर्दियों में'), soak: tr('Needs soaking overnight', 'रात भर भिगोना होता है'), alsoLunch: tr('Sometimes for lunch too (breakfast)', 'कभी दोपहर में भी (नाश्ता)'), quick: tr('Quick to make', 'जल्दी बन जाती है') });
 const options = (o) => Object.entries(o).map(([value, label]) => <option key={value} value={value}>{label}</option>);
 
 // Adds a dish or changes one. `draft` is what the conversation already found out.
 export default function DishSheet({ id, draft = {}, close }) {
   const s = useHousehold(), known = Object.fromEntries(Object.entries(draft).filter(([, v]) => v)), dish = byId(s, id) ?? { name: '', role: 'sabji', every: 7, ...known };
+  const shownName = dish.name && nameOf(dish), OFTEN = rhythms();
   const change = (dishes, message) => { close(); save({ ...s, dishes }, message); };
 
   function submit(e) {
     e.preventDefault();
-    const v = new FormData(e.currentTarget), name = v.get('name').trim(), role = v.get('role'), box = e.currentTarget.elements.name;
+    const v = new FormData(e.currentTarget), typed = v.get('name').trim(), role = v.get('role'), box = e.currentTarget.elements.name;
+    if (!typed) return;
+    // A name typed in Hindi keeps its Hindi, and gets a plain spelling for the English phones.
+    const kept = typed === shownName, name = kept ? dish.name : isHindi(typed) ? cap(romanName(typed)) : typed, hi = kept ? dish.hi : isHindi(typed) ? typed : undefined;
     if (!name) return;
     const same = s.dishes.find((d) => d.id !== id && d.name.toLowerCase() === name.toLowerCase());
-    if (same?.hidden) return change(s.dishes.map((d) => (d === same ? { ...d, hidden: false } : d)), `${same.name} is back on your list`);
-    if (same) { box.setCustomValidity(`${same.name} is already on your list.`); box.reportValidity(); return; }
-    const next = { name, role, every: Number(v.get('every')), saturday: v.has('saturday') && role === 'dal', winter: v.has('winter'), soak: v.has('soak'), alsoLunch: v.has('alsoLunch') && role === 'breakfast', quick: v.has('quick') };
+    if (same?.hidden) return change(s.dishes.map((d) => (d === same ? { ...d, hidden: false } : d)), tr(`${same.name} is back on your list`, `${nameOf(same)} फिर से सूची में है`));
+    if (same) { box.setCustomValidity(tr(`${same.name} is already on your list.`, `${nameOf(same)} पहले से सूची में है।`)); box.reportValidity(); return; }
+    const next = { name, ...(hi && { hi }), role, every: Number(v.get('every')), saturday: v.has('saturday') && role === 'dal', winter: v.has('winter'), soak: v.has('soak'), alsoLunch: v.has('alsoLunch') && role === 'breakfast', quick: v.has('quick') };
     const added = () => ({ id: 'own-' + Date.now().toString(36), aka: [], ...traits(name), ...next });
-    change(id ? s.dishes.map((d) => (d.id === id ? { ...d, ...next } : d)) : [...s.dishes, added()], `${name} saved`);
+    change(id ? s.dishes.map((d) => (d.id === id ? { ...without(d, 'hi'), ...next } : d)) : [...s.dishes, added()], tr(`${name} saved`, `${typed} सेव हो गई`));
   }
-  const remove = () => change(s.dishes.map((d) => (d.id === id ? { ...d, hidden: true } : d)), `${dish.name} removed. Its history is kept.`);
+  const remove = () => change(s.dishes.map((d) => (d.id === id ? { ...d, hidden: true } : d)), tr(`${dish.name} removed. Its history is kept.`, `${nameOf(dish)} हटा दी। पुराना रिकॉर्ड रहेगा।`));
 
   return (
     <form onSubmit={submit}>
-      <h2>{id ? 'Change dish' : 'Add a dish'}</h2>
-      <label className="field">Name<input name="name" required maxLength="40" autoComplete="off" defaultValue={dish.name} onInput={(e) => e.target.setCustomValidity('')} /></label>
-      <label className="field">Kind<select name="role" defaultValue={dish.role}>{options(KINDS)}</select></label>
-      <label className="field">How often<select name="every" defaultValue={OFTEN[dish.every] ? dish.every : 14}>{options(OFTEN)}</select></label>
-      {Object.entries(TICKS).map(([name, label]) => <label key={name} className="pick"><input type="checkbox" name={name} defaultChecked={Boolean(dish[name])} />{label}</label>)}
+      <h2>{id ? tr('Change dish', 'डिश बदलें') : tr('Add a dish', 'डिश जोड़ें')}</h2>
+      <label className="field">{tr('Name', 'नाम')}<input name="name" required maxLength="40" autoComplete="off" defaultValue={shownName} onInput={(e) => e.target.setCustomValidity('')} /></label>
+      <label className="field">{tr('Kind', 'किस्म')}<select name="role" defaultValue={dish.role}>{options(kinds())}</select></label>
+      <label className="field">{tr('How often', 'कितने दिन में')}<select name="every" defaultValue={OFTEN[dish.every] ? dish.every : 14}>{options(OFTEN)}</select></label>
+      {Object.entries(ticks()).map(([name, label]) => <label key={name} className="pick"><input type="checkbox" name={name} defaultChecked={Boolean(dish[name])} />{label}</label>)}
       <div className="foot">
-        <div className="pair"><button className="btn line" type="button" onClick={close}>Cancel</button><button className="btn">Save</button></div>
-        {id && <button className="link" type="button" onClick={remove}>Remove this dish</button>}
+        <div className="pair"><button className="btn line" type="button" onClick={close}>{tr('Cancel', 'रहने दें')}</button><button className="btn">{tr('Save', 'सेव करें')}</button></div>
+        {id && <button className="link" type="button" onClick={remove}>{tr('Remove this dish', 'यह डिश हटाएं')}</button>}
       </div>
     </form>
   );

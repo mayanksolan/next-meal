@@ -26,6 +26,12 @@ export function readYesNo(text) {
   if (/ (no|nope|nahi|nahin|not|dont|doesnt) /.test(t)) return false;
   return / (yes|yeah|yep|haan|han|ha|ok|okay|sure|right|correct|add it|save|theek) /.test(t) ? true : null;
 }
+// Is it a meal by itself, or eaten with something?
+export function readAlone(text) {
+  const t = flat(text);
+  if (/ (on its own|by itself|standalone|stand alone|alone|full meal|full lunch|whole meal|one pot) /.test(t)) return !/ (not|isnt) /.test(t);
+  return / (with|goes with|side|side dish) /.test(t) ? false : readYesNo(text);
+}
 export function readName(text) {
   let t = flat(text).trim(); const out = {};
   t = t.replace(/^(please )?(add|its called|it is called|the name is|the dish is|its|it is|lets add|new dish)\b ?/, '');

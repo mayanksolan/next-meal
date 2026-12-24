@@ -1,25 +1,29 @@
 // Dates as the family says them. Days are 'YYYY-MM-DD' in the phone's own time zone.
+import { tr } from './lang.js';
 import { addDays, daysBetween, weekday } from './rules.js';
 
-export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DAYS_HI = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+export const dayName = (d) => tr(DAYS, DAYS_HI)[weekday(d)];
+export const shortDay = (n) => tr(DAYS[n].slice(0, 3), DAYS_HI[n].replace('वार', ''));
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 export const today = () => {
   const n = new Date();
   return [n.getFullYear(), n.getMonth() + 1, n.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
 };
 export const dayNum = (d) => Number(d.slice(8));
-export const monthName = (d) => MONTHS[Number(d.slice(5, 7)) - 1];
+export const monthName = (d) => tr(MONTHS, MONTHS_HI)[Number(d.slice(5, 7)) - 1];
 export const nice = (d) => `${dayNum(d)} ${monthName(d)}`;
 export const monday = (d) => addDays(d, -((weekday(d) + 6) % 7));
-export const ago = (n) => (n === 1 ? 'yesterday' : `${n} days ago`);
+export const ago = (n) => (n === 1 ? tr('yesterday', 'कल') : tr(`${n} days ago`, `${n} दिन पहले`));
 
 export function when(d) {
   const n = daysBetween(today(), d);
-  if (n === 0) return 'today';
-  if (n === 1) return 'tomorrow';
-  if (n === -1) return 'yesterday';
-  return n > 1 && n < 7 ? DAYS[weekday(d)] : nice(d);
+  if (n === 0) return tr('today', 'आज');
+  if (n === 1) return tr('tomorrow', 'कल');
+  if (n === -1) return tr('yesterday', 'बीते कल');
+  return n > 1 && n < 7 ? dayName(d) : nice(d);
 }
 
 // How many months `date` is from this month.

@@ -4,7 +4,7 @@
 [data-theme=maroon]{--main:#7a1c3a;--ink:#2b1219;--line:#dcc3ca;--light:#f8e8ec;--soft:#664650;--faded:#75575f;--accent:#f2a71b;--on-accent:#2b1219;--late:#a84300}
 *{box-sizing:border-box}
 html{background:var(--main);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--main);color:var(--ink);font-family:'Anek Latin',system-ui,sans-serif;font-size:17px;line-height:1.3}
+body{margin:0;background:var(--main);color:var(--ink);font-family:'Anek Latin','Anek Devanagari',system-ui,sans-serif;font-size:17px;line-height:1.3}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 h1,h2,p{margin:0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 5px var(--ink)}
@@ -68,3 +68,6 @@ summary.group{cursor:pointer;min-height:48px;align-content:center}.group:empty{d
 .about{padding:18px 18px 10px;border-bottom:1px solid var(--line)}
 .version{padding:14px 18px;color:var(--soft);font-size:16px}
 .type{display:flex;gap:8px;margin-bottom:14px}.type input{flex:1;min-width:0;min-height:50px;padding:8px 14px;border:0;border-radius:25px;background:#fff;color:var(--ink);font-size:18px}.type .btn{flex:none;min-height:50px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* Hindi has marks above and below the line, so tight headings need more room. */
+[lang=hi] :is(h1,h2,h3,.dish h2,.answer h1,.welcome h1,.head h1,.top h1,.what,.what b,.cell){line-height:1.22}[lang=hi] .answer h1{font-size:clamp(34px,12vw,54px)}
+.about .pair{margin-top:12px}

@@ -7,10 +7,12 @@ import { go, route } from './route.js';
 import { browserName, canListen, hush, listen, speak, tryMic } from './voice.js';
 import { addDays, breakfast, byId, daysBetween, dishesOn, focusDay, isMain, lastMade, logMeal, lunchDone, awayOn, setAway, soakTonight, suggest } from '../logic/rules.js';
 import { understand, readMeal } from '../logic/understand.js';
-import { readName, readKind, readOften, readYesNo, traits, sameName } from '../logic/adddish.js';
+import { readAlone, readName, readKind, readOften, readYesNo, traits, sameName } from '../logic/adddish.js';
 import { ago, nice, today, when } from '../logic/dates.js';
-import { cap, join, low, names } from '../logic/words.js';
-import { HOW, KIND, aheadFor, awayText, breakfastDate, commit, skip, skipBreakfast, whyText } from '../logic/household.js';
+import { cap, join, low, nameOf, names, vegOf } from '../logic/words.js';
+import { inHindi, roman } from '../logic/hindi.js';
+import { hindi, tr } from '../logic/lang.js';
+import { aheadFor, awayText, breakfastDate, commit, howText, kinds, lastText, mealText, neverText, skip, skipBreakfast, whyText } from '../logic/household.js';
 
 const S = store.get, dish = (id) => byId(S(), id), dishes = (ids) => ids.map(dish);
 const EMPTY = { said: '', title: '', lines: [], buttons: [], status: 'speaking', proposal: null, pending: null, add: null, problem: '', hearing: '' };
@@ -38,25 +40,29 @@ export function home() { quiet(); go('today'); }
 export function stopToType() { const known = talk.get()?.add ?? {}; quiet(); go('dishes'); return known; }
 
 // ---- Speaking and listening ----
-const DONE = ['Done', 'stop'], UNDO = ['Undo', 'undo'], CHOOSE = [['Yes, make this', 'yes'], ['Another one', 'something else']];
+const done = () => [tr('Done', 'ठीक है'), 'stop'], undoIt = () => [tr('Undo', 'वापस लें'), 'undo'], makeThis = () => [tr('Yes, make this', 'हाँ, यही'), 'yes'], another = (words) => [tr('Another one', 'कुछ और'), words];
+const choices = () => [makeThis(), another('something else')], addAnother = () => [tr('Add another', 'एक और जोड़ें'), 'add another dish'];
+const forDay = (date) => tr(`for ${when(date)}`, `${when(date)} के लिए`);
+const soakFirst = (d) => tr(`${d.name} needs soaking the night before.`, `${nameOf(d)} को एक रात पहले भिगोना होता है।`);
+const soakNow = (d) => tr(`Soak ${low(d.name)} tonight for tomorrow.`, `कल के लिए आज रात ${nameOf(d)} भिगो दें।`);
 
 async function reply(title, lines, { buttons = [], spoken, proposal = null, pending = null, listenNext = true, silent = false } = {}) {
   const id = ++turn; hush();
   update({ title, lines, buttons, proposal, pending, status: canListen ? 'speaking' : 'none' });
-  if (!silent) await speak(spoken ?? [title, ...lines].join('. '));
+  if (!silent) await speak(spoken ?? [title, ...lines].join(tr('. ', '। ')));
   if (id !== turn) return;
   if (listenNext && micWorks()) return hear();
   if (canListen) update({ status: 'idle' });
 }
 const BLOCKED = ['not-allowed', 'service-not-allowed', 'audio-capture', 'no-start'];
 const PROBLEMS = {
-  'no-speech': 'I did not hear anything. Tap the mic and try again.',
-  'no-start': () => `The microphone works, but ${browserName()} did not start listening. Type below, or tap the mic on your keyboard.`,
-  'not-allowed': 'The microphone is turned off for this site. Allow it in the browser settings, or use the buttons.',
-  'service-not-allowed': 'This browser does not allow listening. Try Chrome, or use the buttons.',
-  network: 'Listening needs the internet. The buttons still work.',
-  aborted: 'The phone stopped listening. A call or another app may be using the microphone.',
-  'audio-capture': 'No microphone was found. The buttons still work.',
+  'no-speech': () => tr('I did not hear anything. Tap the mic and try again.', 'कुछ सुनाई नहीं दिया। माइक दबाकर फिर बोलिए।'),
+  'no-start': () => tr(`The microphone works, but ${browserName()} did not start listening. Type below, or tap the mic on your keyboard.`, `माइक ठीक है, पर ${browserName()} ने सुनना शुरू नहीं किया। नीचे लिखिए, या कीबोर्ड का माइक दबाइए।`),
+  'not-allowed': () => tr('The microphone is turned off for this site. Allow it in the browser settings, or use the buttons.', 'इस साइट के लिए माइक बंद है। ब्राउज़र की सेटिंग में माइक चालू करें, या बटन दबाएं।'),
+  'service-not-allowed': () => tr('This browser does not allow listening. Try Chrome, or use the buttons.', 'यह ब्राउज़र सुन नहीं सकता। Chrome में खोलें, या बटन दबाएं।'),
+  network: () => tr('Listening needs the internet. The buttons still work.', 'सुनने के लिए इंटरनेट चाहिए। बटन फिर भी चलेंगे।'),
+  aborted: () => tr('The phone stopped listening. A call or another app may be using the microphone.', 'फ़ोन ने सुनना बंद कर दिया। शायद कोई कॉल या दूसरा ऐप माइक इस्तेमाल कर रहा है।'),
+  'audio-capture': () => tr('No microphone was found. The buttons still work.', 'माइक नहीं मिला। बटन फिर भी चलेंगे।'),
 };
 export async function hear() {
   if (!canListen) return;
@@ -69,7 +75,7 @@ export async function hear() {
   if (r.error === 'no-start' && id === turn && route() === 'talk') { const error = await tryMic(); r = error ? { error } : id === turn ? await listen(tell) : r; }
   if (id !== turn || route() !== 'talk') return;
   if (r.heard) return answer(r.heard);
-  const known = PROBLEMS[r.error], problem = (typeof known === 'function' ? known() : known) ?? `Listening stopped (${r.error}). Tap the mic to try again.`;
+  const problem = PROBLEMS[r.error]?.() ?? tr(`Listening stopped (${r.error}). Tap the mic to try again.`, `सुनना रुक गया (${r.error})। माइक फिर दबाइए।`);
   micBlocked = BLOCKED.includes(r.error);
   update({ status: 'idle', problem });
 }
@@ -77,39 +83,40 @@ export async function hear() {
 // ---- Suggesting ----
 function propose(date, { silent, ...options } = {}, intro = '') {
   const x = suggest(S(), date, options), ds = [x.main, x.sabji].filter(Boolean);
-  if (!ds.length) return reply('Free day', ['Nothing is planned. Say any dish to save it.'], { silent });
-  const lines = ds.map((d) => `${d.name}: ${low(whyText(x.why[d.id]))}.`);
+  if (!ds.length) return reply(tr('Free day', 'छुट्टी का दिन'), [tr('Nothing is planned. Say any dish to save it.', 'कुछ तय नहीं है। कोई भी डिश बोलिए, दर्ज हो जाएगी।')], { silent });
+  const lines = ds.map((d) => `${nameOf(d)}: ${low(whyText(x.why[d.id]))}${tr('.', '।')}`);
   // Only what is worth hearing is read out: nobody can answer while the phone is speaking.
   const aloud = lines.filter((_, i) => x.why[ds[i].id].last || x.why[ds[i].id].veg);
-  if (date === today() && x.main?.soak) for (const l of [lines, aloud]) l.push(`${x.main.name} needs soaking the night before.`);
-  return reply(`${names(ds)}?`, lines, { spoken: `${intro}For ${when(date)}: ${names(ds)}. ${aloud.join(' ')} Shall we make this?`, silent, proposal: { date, ids: ds.map((d) => d.id) }, buttons: CHOOSE });
+  if (date === today() && x.main?.soak) for (const l of [lines, aloud]) l.push(soakFirst(x.main));
+  return reply(`${names(ds)}?`, lines, { spoken: tr(`${intro}For ${when(date)}: ${names(ds)}. ${aloud.join(' ')} Shall we make this?`, `${intro}${when(date)} के लिए ${names(ds)}। ${aloud.join(' ')} यह बनाएं?`), silent, proposal: { date, ids: ds.map((d) => d.id) }, buttons: choices() });
 }
 function offerBreakfast(date) {
   const gone = awayText(S(), date, 'breakfast');
-  if (gone) return reply(gone, [`For breakfast ${when(date)}. Say a dish if you want to cook instead.`], { buttons: [DONE] });
+  if (gone) return reply(gone, [tr(`For breakfast ${when(date)}. Say a dish if you want to cook instead.`, `${when(date)} के नाश्ते में। घर पर बनाना हो तो डिश बोलिए।`)], { buttons: [done()] });
   const b = breakfast(S(), date);
-  if (!b) return reply('No breakfasts yet', ['Add some on the Dishes screen.']);
+  if (!b) return reply(tr('No breakfasts yet', 'अभी कोई नाश्ता नहीं है'), [tr('Add some on the Dishes screen.', 'डिश वाली स्क्रीन पर जोड़ें।')]);
   const last = lastMade(S(), b.id, date);
-  return reply(`${b.name}?`, [`For breakfast ${when(date)}.`, last ? `Last made ${ago(daysBetween(last, date))}.` : 'Not saved in the app yet.'], { proposal: { date, ids: [b.id], breakfast: true }, buttons: CHOOSE });
+  return reply(`${nameOf(b)}?`, [tr(`For breakfast ${when(date)}.`, `${when(date)} के नाश्ते में।`), (last ? lastText(daysBetween(last, date)) : neverText()) + tr('.', '।')], { proposal: { date, ids: [b.id], breakfast: true }, buttons: choices() });
 }
 
 // ---- Saving ----
+const savedFor = (date, meal) => tr(`${date > today() ? 'Planned' : 'Saved'} for ${when(date)}${meal ? `, ${meal}` : ''}.`, `${when(date)}${meal ? ` ${mealText(meal, true)}` : ''} के लिए ${date > today() ? 'तय हो गया' : 'दर्ज हो गया'}।`);
 function saved(date, ids, meal, s = S()) {
   save(commit(s, date, ids, meal));
-  const soak = soakTonight(S(), today()), lines = [`${date > today() ? 'Planned' : 'Saved'} for ${when(date)}${meal ? `, ${meal}` : ''}.`];
-  if (soak && date === today()) lines.push(`Soak ${low(soak.name)} tonight for tomorrow.`);
-  return reply(names(dishes(ids)), lines, { buttons: [DONE, UNDO], listenNext: false });
+  const soak = soakTonight(S(), today()), lines = [savedFor(date, meal)];
+  if (soak && date === today()) lines.push(soakNow(soak));
+  return reply(names(dishes(ids)), lines, { buttons: [done(), undoIt()], listenNext: false });
 }
 function savedAway(date, meal, how) {
   save(setAway(S(), date, meal, how));
   const lunch = meal === 'lunch', soak = date === today() && lunch ? soakTonight(S(), today()) : null;
-  const lines = [`${date > today() ? 'Planned' : 'Saved'} for ${when(date)}, ${meal}.`];
-  if (lunch) lines.push('Dishes that were due stay due.');
-  if (soak) lines.push(`Soak ${low(soak.name)} tonight for tomorrow.`);
-  return reply(HOW[how], lines, { buttons: [DONE, UNDO], listenNext: false });
+  const lines = [savedFor(date, meal)];
+  if (lunch) lines.push(tr('Dishes that were due stay due.', 'जिन डिश की बारी थी, वे बाद में आएंगी।'));
+  if (soak) lines.push(soakNow(soak));
+  return reply(howText(how), lines, { buttons: [done(), undoIt()], listenNext: false });
 }
 function askMeal(ids, date, how) {
-  return reply(how ? HOW[how] : names(dishes(ids)), [`Is that for breakfast, lunch or dinner ${when(date)}?`], { pending: { type: 'meal', ids, date, how }, buttons: [['Breakfast', 'breakfast'], ['Lunch', 'lunch'], ['Dinner', 'dinner']] });
+  return reply(how ? howText(how) : names(dishes(ids)), [tr(`Is that for breakfast, lunch or dinner ${when(date)}?`, `${when(date)} यह नाश्ते के लिए है, दोपहर के लिए या रात के लिए?`)], { pending: { type: 'meal', ids, date, how }, buttons: [[tr('Breakfast', 'नाश्ता'), 'breakfast'], [tr('Lunch', 'दोपहर'), 'lunch'], [tr('Dinner', 'रात'), 'dinner']] });
 }
 // Someone named a dish. Save it, or first settle the meal, the soaking or what goes with it.
 function make(ids, date, day = 0, meal = undefined, doing = false) {
@@ -122,26 +129,27 @@ function make(ids, date, day = 0, meal = undefined, doing = false) {
   const x = suggest(S(), date), main = ds.find(isMain), sabji = ds.find((d) => d.role === 'sabji'), whole = main?.role === 'full';
   if (date === today() && !lunchDone(S(), date) && main?.soak && day === 0 && !doing) {
     const full = sabji || whole ? ids : [...ids, x.sabji?.id].filter(Boolean);
-    return reply(`Is ${low(main.name)} soaked?`, ['It needs soaking the night before.', 'If not, I can plan it for tomorrow.'], { pending: { type: 'soak', ids: full }, buttons: [['Yes, soaked', 'yes'], ['Make it tomorrow', 'no']] });
+    return reply(tr(`Is ${low(main.name)} soaked?`, `${nameOf(main)} भीगा हुआ है?`), [tr('It needs soaking the night before.', 'इसे एक रात पहले भिगोना होता है।'), tr('If not, I can plan it for tomorrow.', 'नहीं, तो इसे कल के लिए रख सकते हैं।')], { pending: { type: 'soak', ids: full }, buttons: [[tr('Yes, soaked', 'हाँ, भीगा है'), 'yes'], [tr('Make it tomorrow', 'कल बनाएंगे'), 'no']] });
   }
   if (date < today() || (main && sabji) || whole || (!main && !sabji) || lunchDone(S(), date)) return saved(date, ids);
   const partner = main ? x.sabji : x.main?.role === 'full' ? null : x.main;
   if (!partner) return saved(date, ids);
   const both = [...ids, partner.id];
-  return reply(`${names(dishes(both))}?`, [`I kept ${low(partner.name)} with it.`], { proposal: { date, ids: both }, buttons: [['Yes, make this', 'yes'], ['Another one', main ? 'different sabji' : 'different dal']] });
+  return reply(`${names(dishes(both))}?`, [tr(`I kept ${low(partner.name)} with it.`, `साथ में ${nameOf(partner)} रखा है।`)], { proposal: { date, ids: both }, buttons: [makeThis(), another(main ? 'different sabji' : 'different dal')] });
 }
 
 // Someone named a dish that is on the list together with one that is not.
 function makeWithNew(r, date, meal) {
   const ds = dishes(r.dishes), name = cap(r.more[0]), main = ds.find(isMain), soak = !r.doing && date === today() && main?.soak;
   const role = /\b(dal|daal)\b/i.test(name) ? 'dal' : ds.every((d) => d.role === 'breakfast') ? 'breakfast' : ds.some((d) => d.role === 'sabji') ? 'dal' : 'sabji';
-  return reply(`${names([...ds, { name }])}?`, [`${name} is new. I'll add it as a ${role}.`, ...(soak ? [`${main.name} needs soaking the night before.`] : [])], {
-    pending: { type: 'both', request: r, name, role, date, meal }, buttons: [['Yes, save both', 'yes'], [`Only ${low(ds[0].name)}`, 'no']],
+  return reply(`${names([...ds, { name }])}?`, [tr(`${name} is new. I'll add it as a ${role}.`, `${nameOf({ name })} नई डिश है। इसे ${kinds()[role]} में जोड़ेंगे।`), ...(soak ? [soakFirst(main)] : [])], {
+    pending: { type: 'both', request: r, name, role, date, meal }, buttons: [[tr('Yes, save both', 'हाँ, दोनों'), 'yes'], [tr(`Only ${low(ds[0].name)}`, `सिर्फ़ ${nameOf(ds[0])}`), 'no']],
   });
 }
 
 // ---- Adding a dish, one question at a time ----
-const OFTEN = { 7: 'every week', 14: 'every 2 weeks', 21: 'every 3 weeks', 35: 'about once a month' }, SORRY = "Sorry, I didn't get that. ";
+const often = (n) => ({ 7: tr('every week', 'हर हफ़्ते'), 14: tr('every 2 weeks', 'दो हफ़्ते में एक बार'), 21: tr('every 3 weeks', 'तीन हफ़्ते में एक बार'), 35: tr('about once a month', 'महीने में एक बार') })[n];
+const sorry = () => tr("Sorry, I didn't get that. ", 'माफ़ कीजिए, समझ नहीं आया। ');
 const know = (more) => update({ add: { ...talk.get().add, ...more } });
 
 function startAdd(known = {}) {
@@ -150,14 +158,19 @@ function startAdd(known = {}) {
   if (route() !== 'talk') go('talk');
   return askNext();
 }
-function askNext(sorry = '') {
-  const a = talk.get().add, ask = (title, q, buttons = []) => reply(title, [sorry + q], { buttons, spoken: `${sorry}${a.name && !sorry ? title + '. ' : ''}${q}` });
-  if (!a.name) return ask('New dish', 'What is it called?');
-  if (!a.role) return ask(a.name, 'Is it a dal, a sabji, a full lunch, a breakfast or a sweet?', Object.values(KIND).map((k) => [k, k]));
-  if (!a.every) return ask(a.name, a.role === 'dal' ? 'How often do you make it? Or is it only for Saturdays?' : 'How often do you make it?', [['Every week', 'every week'], ['Every 2 weeks', 'every 2 weeks'], ['Once a month', 'once a month'], a.role === 'dal' ? ['Only Saturdays', 'only Saturdays'] : ['Only in winter', 'only in winter']]);
-  if (a.role === 'dal' && a.soak === undefined) return ask(a.name, 'Does it need soaking overnight?', [['Yes', 'yes'], ['No', 'no']]);
-  const about = [KIND[a.role], a.saturday ? 'only on Saturdays' : OFTEN[a.every], a.winter && 'only in winter', a.soak && 'soak overnight'].filter(Boolean).join(', ');
-  return reply(`Add ${low(a.name)}?`, [`${sorry}${about}.`], { buttons: [['Yes, add it', 'yes'], ['No', 'no']] });
+function askNext(first = '') {
+  const a = talk.get().add, ask = (title, q, buttons = []) => reply(title, [first + q], { buttons, spoken: `${first}${a.name && !first ? title + tr('. ', '। ') : ''}${q}` }), title = a.name && nameOf(a);
+  if (!a.name) return ask(tr('New dish', 'नई डिश'), tr('What is it called?', 'इसका नाम क्या है?'));
+  if (!a.role) return ask(title, tr('Is it a dal, a sabji, a full lunch, a breakfast or a sweet?', 'यह दाल है, सब्ज़ी है, पूरा खाना है, नाश्ता है या मीठा है?'), Object.entries(kinds()).map(([k, label]) => [label, k === 'full' ? 'full lunch' : k]));
+  if (a.alone === undefined && a.role !== 'full' && a.role !== 'sweet') {
+    if (a.role === 'breakfast') return ask(title, tr('Is it also a full meal for lunch or dinner, like aloo paratha?', 'क्या यह आलू पराठे की तरह दोपहर या रात का पूरा खाना भी है?'), [[tr('Yes', 'हाँ'), 'yes'], [tr('Only breakfast', 'सिर्फ़ नाश्ता'), 'no']]);
+    const dal = a.role === 'dal';
+    return ask(title, tr(`Is it a full meal on its own, or do you eat it with a ${dal ? 'sabji' : 'dal'}?`, `क्या यह अपने आप में पूरा खाना है, या ${dal ? 'सब्ज़ी' : 'दाल'} के साथ खाते हैं?`), [[tr('On its own', 'पूरा खाना'), 'on its own'], [tr(`With a ${dal ? 'sabji' : 'dal'}`, `${dal ? 'सब्ज़ी' : 'दाल'} के साथ`), 'no']]);
+  }
+  if (!a.every) return ask(title, a.role === 'dal' ? tr('How often do you make it? Or is it only for Saturdays?', 'इसे कितने दिन में बनाते हैं? या सिर्फ़ शनिवार को?') : tr('How often do you make it?', 'इसे कितने दिन में बनाते हैं?'), [[tr('Every week', 'हर हफ़्ते'), 'every week'], [tr('Every 2 weeks', 'दो हफ़्ते में'), 'every 2 weeks'], [tr('Once a month', 'महीने में एक बार'), 'once a month'], a.role === 'dal' ? [tr('Only Saturdays', 'सिर्फ़ शनिवार'), 'only Saturdays'] : [tr('Only in winter', 'सिर्फ़ सर्दियों में'), 'only in winter']]);
+  if (a.role === 'dal' && a.soak === undefined) return ask(title, tr('Does it need soaking overnight?', 'क्या इसे रात भर भिगोना होता है?'), [[tr('Yes', 'हाँ'), 'yes'], [tr('No', 'नहीं'), 'no']]);
+  const about = [kinds()[a.role], a.role === 'breakfast' && a.alone && tr('also lunch or dinner', 'दोपहर या रात में भी'), a.saturday ? tr('only on Saturdays', 'सिर्फ़ शनिवार को') : often(a.every), a.winter && tr('only in winter', 'सिर्फ़ सर्दियों में'), a.soak && tr('soak overnight', 'रात भर भिगोना है')].filter(Boolean).join(', ');
+  return reply(tr(`Add ${low(a.name)}?`, `${title} जोड़ें?`), [`${first}${about}${tr('.', '।')}`], { buttons: [[tr('Yes, add it', 'हाँ, जोड़ें'), 'yes'], [tr('No', 'नहीं'), 'no']] });
 }
 function addAnswer(heard) {
   const a = talk.get().add, first = (read) => { for (const h of heard) { const v = read(h); if (v !== null) return v; } return null; };
@@ -169,49 +182,55 @@ function addAnswer(heard) {
   if (/change (the )?name|wrong name/i.test(heard[0])) { know({ name: '' }); return askNext(); }
   if (!a.name) {
     const got = readName(heard[0]);
-    if (!got.name) return askNext(SORRY);
+    if (!got.name) return askNext(sorry());
     const same = sameName(got.name, S().dishes);
-    if (same && !same.hidden) { update({ add: null }); return reply(same.name, ['That dish is already on your list.'], { listenNext: false, buttons: [DONE, ['Add another', 'add another dish']] }); }
+    if (same && !same.hidden) { update({ add: null }); return reply(nameOf(same), [tr('That dish is already on your list.', 'यह डिश पहले से आपकी सूची में है।')], { listenNext: false, buttons: [done(), addAnother()] }); }
     know(got); return askNext();
   }
   if (!a.role) {
     const role = first(readKind);
-    if (!role) return askNext(SORRY);
+    if (!role) return askNext(sorry());
     know({ role, ...first(readOften) });
+  } else if (a.alone === undefined && a.role !== 'full' && a.role !== 'sweet') {
+    const alone = first(readAlone);
+    if (alone === null) return askNext(sorry());
+    // A dal or sabji that is a meal by itself is a full lunch.
+    know({ alone, ...(alone && a.role !== 'breakfast' && { role: 'full' }) });
   } else if (!a.every) {
-    const often = first(readOften);
-    if (!often) return askNext(SORRY);
-    know(often);
+    const rhythm = first(readOften);
+    if (!rhythm) return askNext(sorry());
+    know(rhythm);
   } else if (a.role === 'dal' && a.soak === undefined) {
     const soak = first(readYesNo);
-    if (soak === null) return askNext(SORRY);
+    if (soak === null) return askNext(sorry());
     know({ soak });
   } else {
-    const yes = first(readYesNo), role = first(readKind), often = first(readOften);
-    if (role || often) know({ ...(role && { role }), ...(often && { saturday: false, winter: false, ...often }) });
-    else if (yes === null) return askNext(SORRY);
-    else return yes ? finishAdd() : reply(`${a.name}: what should change?`, ['Say the new kind or how often. You can also change the name, or cancel.']);
+    const yes = first(readYesNo), role = first(readKind), rhythm = first(readOften);
+    if (role || rhythm) know({ ...(role && { role, alone: undefined }), ...(rhythm && { saturday: false, winter: false, ...rhythm }) });
+    else if (yes === null) return askNext(sorry());
+    else return yes ? finishAdd() : reply(tr(`${a.name}: what should change?`, `${nameOf(a)}: क्या बदलना है?`), [tr('Say the new kind or how often. You can also change the name, or cancel.', 'बताइए यह क्या है या कितने दिन में बनती है। नाम भी बदल सकते हैं, या रद्द कर सकते हैं।')]);
   }
   if (talk.get().add.role !== 'dal') know({ saturday: false, soak: undefined });
   return askNext();
 }
 // The list with a new dish on it, or with one that had been removed back again.
 function withDish(s, a, veg = []) {
-  const own = traits(a.name), old = sameName(a.name, s.dishes), id = old?.id ?? 'own-' + Date.now().toString(36);
-  const added = { id, aka: [], ...a, hidden: false, veg: [...new Set([...own.veg, ...veg])], like: own.like };
+  const hi = inHindi(a.name), own = traits(a.name), old = sameName(a.name, s.dishes), id = old?.id ?? 'own-' + Date.now().toString(36);
+  const added = { id, aka: [], ...a, ...(hi && { hi }), hidden: false, veg: [...new Set([...own.veg, ...veg])], like: own.like };
   return [{ ...s, dishes: old ? s.dishes.map((d) => (d.id === id ? { ...d, ...added, aka: d.aka } : d)) : [...s.dishes, added] }, id];
 }
 function finishAdd() {
-  const { date, veg, ...a } = talk.get().add, [s, id] = withDish(S(), a, veg);
+  const { date, veg, alone, ...known } = talk.get().add, a = { ...known, ...(known.role === 'breakfast' && alone && { alsoLunch: true }) }, [s, id] = withDish(S(), a, veg);
   update({ add: null });
   save({ ...s, veg: [...s.veg, ...veg.map((name) => ({ name, date: today() }))] });
   if (date) return make([id], date);
-  return reply(a.name, ['Added to your dishes.'], { listenNext: false, buttons: [['Done', 'dishes'], ['Add another', 'add another dish'], UNDO] });
+  return reply(nameOf(a), [tr('Added to your dishes.', 'आपकी डिश में जुड़ गई।')], { listenNext: false, buttons: [[tr('Done', 'ठीक है'), 'dishes'], addAnother(), undoIt()] });
 }
 
 // ---- Answers to a question the app has just asked. Returns undefined to treat it as a new request. ----
 function answerPending(p, r, heard, date) {
   const now = today();
+  if (p.type === 'soak' && r.type === 'make' && r.dishes.every((id) => p.ids.includes(id)) && readYesNo(heard[0])) return saved(now, p.ids);
   if (p.type === 'soak' && ['yes', 'other', 'reject'].includes(r.type)) return saved(r.type === 'yes' ? now : addDays(now, 1), p.ids);
   if (p.type === 'both' && r.type === 'yes') {
     const [s, id] = withDish(S(), { name: p.name, role: p.role, every: 14 });
@@ -255,13 +274,13 @@ const requests = {
   breakfast: () => offerBreakfast(breakfastDate(S())),
   bought(r, { now, date }) {
     store.set({ ...S(), veg: [...S().veg.filter((v) => !r.veg.includes(v.name)), ...r.veg.map((name) => ({ name, date: now }))] });
-    return propose(date, {}, `Good, ${join(r.veg)} at home. `);
+    return propose(date, {}, tr(`Good, ${join(r.veg)} at home. `, `अच्छा, ${join(r.veg.map(vegOf))} घर में है। `));
   },
   finished(r) {
     store.set({ ...S(), veg: S().veg.filter((v) => !r.veg.includes(v.name)) });
-    return reply(cap(join(r.veg)), ['Marked as finished.'], { listenNext: false, buttons: [DONE, UNDO] });
+    return reply(cap(join(r.veg.map(vegOf))), [tr('Marked as finished.', 'खत्म हो गया, लिख लिया।')], { listenNext: false, buttons: [done(), undoIt()] });
   },
-  unknownVeg: (r) => reply(`${cap(r.name)}?`, [`What do you make with ${r.name}?`], { pending: { type: 'veg', name: r.name } }),
+  unknownVeg: (r) => reply(`${cap(vegOf(r.name))}?`, [tr(`What do you make with ${r.name}?`, `${vegOf(r.name)} से क्या बनाते हैं?`)], { pending: { type: 'veg', name: r.name } }),
   newDish: (r, { date }) => startAdd({ name: cap(r.name), date }),
   away(r, { now, date, proposal: p }) {
     // "We ate out" is about today; "eating out" may answer the suggestion on screen.
@@ -272,25 +291,27 @@ const requests = {
   leftovers(r, { now }) {
     save(logMeal(S(), now, [], true));
     const b = aheadFor(S(), addDays(now, 1));
-    return reply('Leftovers today', ['Saved. Those dishes stay due.', ...(b ? [`The cook could make ${low(b.name)} for tomorrow's breakfast.`] : [])], { listenNext: false, buttons: [DONE, UNDO] });
+    return reply(tr('Leftovers today', 'आज बचा हुआ खाना'), [tr('Saved. Those dishes stay due.', 'दर्ज हो गया। बाकी डिश की बारी बनी रहेगी।'), ...(b ? [tr(`The cook could make ${low(b.name)} for tomorrow's breakfast.`, `कुक कल के नाश्ते के लिए ${nameOf(b)} बना सकते हैं।`)] : [])], { listenNext: false, buttons: [done(), undoIt()] });
   },
   last(r, { now }) {
     const d = dish(r.dishes[0]), last = lastMade(S(), d.id, addDays(now, 1));
-    return reply(d.name, [last ? `Last made ${last === now ? 'today' : ago(daysBetween(last, now))}, on ${nice(last)}.` : 'Not saved in the app yet.'], { buttons: [['Make it', `make ${d.name}`]] });
+    return reply(nameOf(d), [last ? tr(`Last made ${last === now ? 'today' : ago(daysBetween(last, now))}, on ${nice(last)}.`, `पिछली बार ${last === now ? 'आज' : ago(daysBetween(last, now))}, ${nice(last)} को।`) : neverText() + tr('.', '।')], { buttons: [[tr('Make it', 'यह बनाएं'), `make ${d.name}`]] });
   },
   cook(r, { now }) {
     const s = S(), x = suggest(s, now), ds = lunchDone(s, now) ? dishesOn(s, now) : [x.main, x.sabji].filter(Boolean), b = aheadFor(s, addDays(now, 1)), soak = soakTonight(s, now);
-    const lunch = awayOn(s, now, 'lunch') ? 'Today: no lunch to make.' : s.days[now]?.leftovers ? 'Today: leftovers, no lunch to make.' : ds.length ? `Today: ${names(ds)}.` : 'Today: nothing planned.';
-    return reply('For the cook', [lunch, ...(b ? [`Tomorrow's breakfast, if there is time: ${low(b.name)}.`] : []), ...(soak ? [`Soak tonight: ${low(soak.name)}.`] : [])], { listenNext: false, buttons: [DONE] });
+    const lunch = awayOn(s, now, 'lunch') ? tr('Today: no lunch to make.', 'आज दोपहर का खाना नहीं बनाना है।') : s.days[now]?.leftovers ? tr('Today: leftovers, no lunch to make.', 'आज बचा हुआ खाना है, दोपहर का नहीं बनाना है।') : ds.length ? tr(`Today: ${names(ds)}.`, `आज: ${names(ds)}।`) : tr('Today: nothing planned.', 'आज कुछ तय नहीं है।');
+    return reply(tr('For the cook', 'कुक के लिए'), [lunch, ...(b ? [tr(`Tomorrow's breakfast, if there is time: ${low(b.name)}.`, `समय हो तो कल का नाश्ता: ${nameOf(b)}।`)] : []), ...(soak ? [tr(`Soak tonight: ${low(soak.name)}.`, `आज रात भिगोना है: ${nameOf(soak)}।`)] : [])], { listenNext: false, buttons: [done()] });
   },
-  undo: () => (store.undo() ? reply('Undone', ['Your last change was taken back.'], { listenNext: false, buttons: [DONE] }) : reply('Nothing to undo', [], { listenNext: false })),
+  undo: () => (store.undo() ? reply(tr('Undone', 'वापस ले लिया'), [tr('Your last change was taken back.', 'आपका पिछला बदलाव हटा दिया।')], { listenNext: false, buttons: [done()] }) : reply(tr('Nothing to undo', 'वापस लेने को कुछ नहीं है'), [], { listenNext: false })),
   stop: () => home(),
-  unknown: (r, { proposal, buttons }) => reply("I didn't get that", ['Say a dish, "something else", or "different sabji".'], { proposal, buttons }),
+  unknown: (r, { proposal, buttons }) => reply(tr("I didn't get that", 'समझ नहीं आया'), [tr('Say a dish, "something else", or "different sabji".', 'कोई डिश बोलिए, या "कुछ और", या "दूसरी सब्ज़ी"।')], { proposal, buttons }),
 };
 
 // `heard` is what the phone may have heard, best guess first. Buttons send their own words.
-export function answer(heard) {
-  update({ said: heard[0] });
+// `label` is the button's own text.
+export function answer(heard, label) {
+  update({ said: hindi() && label ? label : heard[0] });
+  heard = heard.map(roman);
   const t = talk.get();
   if (t.add) return addAnswer(heard);
   if (/^add (a |another |new )*dish$/i.test(heard[0].trim())) return startAdd();

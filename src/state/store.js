@@ -2,6 +2,7 @@
 // shared records do, and `send` passes each change on to them.
 import { DISHES, SETTINGS } from '../logic/dishes.js';
 import { migrate } from '../logic/migrate.js';
+import { loadLanguage } from './language.js';
 import { apply, changes, fromRecords } from '../logic/shared.js';
 const KEY = 'next-meal';
 const fresh = () => ({ version: 5, dishes: structuredClone(DISHES), settings: SETTINGS, days: {}, pins: {}, extras: {}, away: {}, skips: {}, veg: [], theme: 'turmeric' });
@@ -11,6 +12,7 @@ export const subscribe = (f) => { watchers.add(f); return () => watchers.delete(
 const show = (next) => { state = next; for (const f of watchers) f(); };
 
 export function load() {
+  loadLanguage();
   let raw = null;
   try { raw = localStorage.getItem(KEY); state = raw ? { ...fresh(), ...migrate(JSON.parse(raw)) } : fresh(); }
   catch { if (raw) localStorage.setItem(KEY + '-unreadable', raw); state = fresh(); }

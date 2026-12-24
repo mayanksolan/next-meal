@@ -1,7 +1,9 @@
 import { Fragment } from 'react';
-import { awayOn, dishesOn, isMain, mealOf, suggest, weekday } from '../logic/rules.js';
-import { DAYS, nice, today, when } from '../logic/dates.js';
-import { HOW, saveDay } from '../logic/household.js';
+import { awayOn, dishesOn, isMain, mealOf, suggest } from '../logic/rules.js';
+import { dayName, nice, today, when } from '../logic/dates.js';
+import { tr } from '../logic/lang.js';
+import { nameOf } from '../logic/words.js';
+import { HOW, howText, saveDay } from '../logic/household.js';
 import { save } from '../state/save.js';
 import { useHousehold } from '../state/hooks.js';
 
@@ -28,8 +30,8 @@ export default function DaySheet({ date, close }) {
   const s = useHousehold(), future = date > today(), ticked = tickedNow(s, date);
   const choices = (meal, fits) => (
     <Fragment>
-      {meal !== 'sweet' && Object.keys(HOW).map((how) => <Pick key={how} name="away" value={`${how}|${meal}`} checked={awayOn(s, date, meal) === how}>{how === 'out' && !future ? 'Ate out' : HOW[how]}</Pick>)}
-      {s.dishes.filter((d) => (fits(d) && !d.hidden) || ticked.has(`${d.id}|${meal}`)).map((d) => <Pick key={d.id} name="dish" value={`${d.id}|${meal}`} checked={ticked.has(`${d.id}|${meal}`)}>{d.name}</Pick>)}
+      {meal !== 'sweet' && HOW.map((how) => <Pick key={how} name="away" value={`${how}|${meal}`} checked={awayOn(s, date, meal) === how}>{howText(how, !future)}</Pick>)}
+      {s.dishes.filter((d) => (fits(d) && !d.hidden) || ticked.has(`${d.id}|${meal}`)).map((d) => <Pick key={d.id} name="dish" value={`${d.id}|${meal}`} checked={ticked.has(`${d.id}|${meal}`)}>{nameOf(d)}</Pick>)}
     </Fragment>
   );
   const group = (title, meal, fits) => <><p className="group">{title}</p>{choices(meal, fits)}</>;
@@ -41,22 +43,22 @@ export default function DaySheet({ date, close }) {
     for (const v of form.getAll('dish')) { const [id, meal] = read(v); (picks[meal] ??= []).push(id); }
     for (const v of form.getAll('away')) { const [how, meal] = read(v); away[meal] = how; }
     close();
-    save(saveDay(s, date, { picks, away, leftovers: form.has('leftovers') }), `${future ? 'Plan changed' : 'Saved'} for ${when(date)}`);
+    save(saveDay(s, date, { picks, away, leftovers: form.has('leftovers') }), tr(`${future ? 'Plan changed' : 'Saved'} for ${when(date)}`, `${when(date)} के लिए ${future ? 'बदल गया' : 'दर्ज हो गया'}`));
   }
 
   return (
     <form onSubmit={submit} onChange={keepOneKind}>
-      <h2>{DAYS[weekday(date)]}, {nice(date)}</h2>
-      <p>{future ? 'What do you want to plan?' : 'What did you eat?'}</p>
-      {!future && <Pick name="leftovers" value="left|lunch" checked={Boolean(s.days[date]?.leftovers)}>Leftovers for lunch</Pick>}
-      {group('Lunch', 'lunch', (d) => isMain(d) || d.role === 'sabji' || d.alsoLunch)}
-      {group('Breakfast', 'breakfast', (d) => d.role === 'breakfast')}
-      {!future && sweets && group('Sweet', 'sweet', (d) => d.role === 'sweet')}
+      <h2>{dayName(date)}, {nice(date)}</h2>
+      <p>{future ? tr('What do you want to plan?', 'क्या बनाने का सोचा है?') : tr('What did you eat?', 'क्या खाया था?')}</p>
+      {!future && <Pick name="leftovers" value="left|lunch" checked={Boolean(s.days[date]?.leftovers)}>{tr('Leftovers for lunch', 'दोपहर में बचा हुआ खाना')}</Pick>}
+      {group(tr('Lunch', 'दोपहर का खाना'), 'lunch', (d) => isMain(d) || d.role === 'sabji' || d.alsoLunch)}
+      {group(tr('Breakfast', 'नाश्ता'), 'breakfast', (d) => d.role === 'breakfast')}
+      {!future && sweets && group(tr('Sweet', 'मीठा'), 'sweet', (d) => d.role === 'sweet')}
       <details open={[...ticked].some((k) => k.endsWith('|dinner')) || Boolean(awayOn(s, date, 'dinner'))}>
-        <summary className="group">Dinner</summary>
+        <summary className="group">{tr('Dinner', 'रात का खाना')}</summary>
         {choices('dinner', (d) => d.role !== 'sweet')}
       </details>
-      <div className="foot pair"><button className="btn line" type="button" onClick={close}>Cancel</button><button className="btn">Save</button></div>
+      <div className="foot pair"><button className="btn line" type="button" onClick={close}>{tr('Cancel', 'रहने दें')}</button><button className="btn">{tr('Save', 'सेव करें')}</button></div>
     </form>
   );
 }

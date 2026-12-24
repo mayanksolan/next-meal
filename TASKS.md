@@ -20,9 +20,13 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] Converted to React; same screens and behaviour (24 December)
 - [x] Online at https://mayanksolan.github.io/next-meal/ with GitHub Pages; the repo is public (24 December). Every push to main that passes the tests goes live
 - [x] Google sign-in and shared family lists with Firebase, project `next-meal-94381` (24 December). Privacy rules tested with Google's emulator; the user has signed in for real. Changes to `firestore.rules` must also be pasted into the Firebase console
+- [x] The mic works on the user's phone; a box to type in when it does not (24 December)
+- [x] Hindi or English, chosen on each phone (24 December). Texts are pairs, `tr('English', 'हिन्दी')`; Hindi speech is understood in `src/logic/hindi.js`, mixed Hindi and English too
+- [x] Adding a dish asks if it is a full meal on its own (24 December)
 
 ## Next
 
+- [ ] Try the Hindi voice and Hindi listening on a real phone, and have a Hindi speaker read the wording
 - [ ] Test with real voices in Chrome; note dish names it mishears (24 December, on a phone: "lobia and tomato aloo" was not picked up; fixed, to be tried again. Then the mic flashed without hearing: tapping it while it was already listening made the phone drop both; fixed in a pretend phone, to be tried on the real one)
 - [ ] Add last week's meals
 - [ ] Test on an Android phone in Chrome: voice, icon, offline

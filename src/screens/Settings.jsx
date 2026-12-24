@@ -1,15 +1,18 @@
 import Family from '../components/Family.jsx';
 import Icon from '../components/Icon.jsx';
 import Tabs from '../components/Tabs.jsx';
+import { LANGUAGES } from './Language.jsx';
 import * as store from '../state/store.js';
-import { useHousehold } from '../state/hooks.js';
+import { tr } from '../logic/lang.js';
+import { chooseLanguage } from '../state/language.js';
+import { useHousehold, useLanguage } from '../state/hooks.js';
 
 // The colours here draw the small pictures. The themes themselves are in app.css.
 const THEMES = [
-  { id: 'turmeric', name: 'Green and turmeric', about: 'The app starts with this', main: '#0c5a45', accent: '#f2b51d', late: '#a8401a', light: '#e3f0ea' },
-  { id: 'red', name: 'Green and red', about: 'Crisp, like a printed calendar', main: '#0c5a45', accent: '#c4122e', late: '#c4122e', light: '#e3f0ea' },
-  { id: 'navy', name: 'Navy and turmeric', about: 'Modern, strong contrast', main: '#1c2f63', accent: '#f2b51d', late: '#b03a12', light: '#e6eaf5' },
-  { id: 'maroon', name: 'Maroon and marigold', about: 'Rich and festive', main: '#7a1c3a', accent: '#f2a71b', late: '#a84300', light: '#f8e8ec' },
+  { id: 'turmeric', name: ['Green and turmeric', 'हरा और हल्दी'], about: ['The app starts with this', 'ऐप इसी से शुरू होता है'], main: '#0c5a45', accent: '#f2b51d', late: '#a8401a', light: '#e3f0ea' },
+  { id: 'red', name: ['Green and red', 'हरा और लाल'], about: ['Crisp, like a printed calendar', 'छपे कैलेंडर जैसा'], main: '#0c5a45', accent: '#c4122e', late: '#c4122e', light: '#e3f0ea' },
+  { id: 'navy', name: ['Navy and turmeric', 'नीला और हल्दी'], about: ['Modern, strong contrast', 'नया अंदाज़, साफ़ दिखता है'], main: '#1c2f63', accent: '#f2b51d', late: '#b03a12', light: '#e6eaf5' },
+  { id: 'maroon', name: ['Maroon and marigold', 'मैरून और गेंदा'], about: ['Rich and festive', 'त्योहार जैसा'], main: '#7a1c3a', accent: '#f2a71b', late: '#a84300', light: '#f8e8ec' },
 ];
 
 const Picture = ({ main, accent, late, light }) => (
@@ -22,19 +25,22 @@ const Picture = ({ main, accent, late, light }) => (
 );
 
 export default function Settings() {
-  const s = useHousehold();
+  const s = useHousehold(), language = useLanguage();
   return (
     <>
-      <header className="top"><div><a className="round bare white" href="#dishes" aria-label="Back to dishes"><Icon name="back" /></a><h1>Settings</h1></div></header>
+      <header className="top"><div><a className="round bare white" href="#dishes" aria-label={tr('Back to dishes', 'डिश पर वापस')}><Icon name="back" /></a><h1>{tr('Settings', 'सेटिंग')}</h1></div></header>
       <main className="sheet">
+        <div className="about"><h2>{tr('Language', 'भाषा')}</h2><p>{tr('For what this phone shows, says and hears.', 'यह फ़ोन इसी भाषा में दिखाएगा, बोलेगा और सुनेगा।')}</p>
+          <div className="pair">{LANGUAGES.map(([id, name]) => <button key={id} lang={id} className={`btn ${language === id ? '' : 'line'}`} aria-pressed={language === id} onClick={() => chooseLanguage(id)}>{name}</button>)}</div>
+        </div>
         <Family />
-        <div className="about"><h2>Colours</h2><p>This changes only your phone.</p></div>
+        <div className="about"><h2>{tr('Colours', 'रंग')}</h2><p>{tr('This changes only your phone.', 'यह सिर्फ़ आपके फ़ोन पर बदलेगा।')}</p></div>
         {THEMES.map((t) => (
           <button key={t.id} className="theme" aria-pressed={s.theme === t.id} onClick={() => store.set({ ...s, theme: t.id }, { undoable: false })}>
-            <Picture {...t} /><span><b>{t.name}</b>{t.about}</span><span className="tick"><Icon name="check" /></span>
+            <Picture {...t} /><span><b>{tr(...t.name)}</b>{tr(...t.about)}</span><span className="tick"><Icon name="check" /></span>
           </button>
         ))}
-        <p className="version">This version is from {__MADE__}.</p>
+        <p className="version">{tr(`This version is from ${__MADE__}.`, `ऐप का यह रूप ${__MADE__} का है।`)}</p>
       </main>
       <Tabs current="dishes" />
     </>

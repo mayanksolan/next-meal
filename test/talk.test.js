@@ -20,7 +20,7 @@ test('the app asks which meal a paratha is for', () => {
 test('a clear request is not blocked by the question about the meal', () => assert.equal(say('we ate out', 'tell the cook').title, 'For the cook'));
 test('eating out can be planned, and undone', () => { say('eating out for breakfast tomorrow'); assert.equal(awayOn(store.get(), TOMORROW, 'breakfast'), 'out'); say('undo'); assert.equal(awayOn(store.get(), TOMORROW, 'breakfast'), null); });
 test('a new dish is added by answering one question at a time', () => {
-  startAdding(); say('kaddu dal', 'dal', 'every 2 weeks'); assert.match(talk.get().lines[0], /soaking/);
+  startAdding(); say('kaddu dal', 'dal'); assert.match(talk.get().lines[0], /on its own/); say('with a sabji', 'every 2 weeks'); assert.match(talk.get().lines[0], /soaking/);
   say('yes'); assert.equal(talk.get().title, 'Add kaddu dal?'); say('yes');
   const d = store.get().dishes.at(-1); assert.deepEqual([d.name, d.role, d.every, d.soak], ['Kaddu dal', 'dal', 14, true]);
 });
@@ -46,3 +46,9 @@ test('soaking is asked about for an idea, not for what is already being made', (
   assert.match(say("let's make lobia").title, /soaked/); assert.doesNotMatch(say('we are making lobia').title, /soaked/);
 });
 test('"we are making" is about today even when tomorrow is on screen', () => { say('arhar dal and gobi aloo', 'whats for lunch', 'we made lobia and gobi aloo'); assert.deepEqual(store.get().days[NOW].dishes, ['lobiya', 'gobi-aloo']); });
+test('a new dish can be a full meal on its own', () => {
+  startAdding(); say('mooli paratha', 'breakfast'); assert.match(talk.get().lines[0], /full meal for lunch or dinner/);
+  say('yes', 'every 2 weeks', 'yes'); let d = store.get().dishes.at(-1); assert.deepEqual([d.role, d.alsoLunch, 'alone' in d], ['breakfast', true, false]);
+  startAdding(); say('veg biryani', 'sabji', 'on its own', 'every 2 weeks', 'yes'); d = store.get().dishes.at(-1); assert.deepEqual([d.name, d.role], ['Veg biryani', 'full']);
+  startAdding(); say('dal fry', 'dal', 'we eat it with a sabji', 'every week', 'no', 'yes'); d = store.get().dishes.at(-1); assert.deepEqual([d.role, d.soak], ['dal', false]);
+});

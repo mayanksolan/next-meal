@@ -80,3 +80,14 @@ test('a browser that never starts listening is named, and typing works', () => d
   assert.match(talk.get().problem, /microphone works, but Samsung Internet did not start/);
   answer(['we are making lobia and tomato aloo']); await wait(500); assert.equal(talk.get().title, 'Lobiya and tomato aloo?'); assert.equal(talk.get().status, 'idle', 'it does not try to listen again by itself');
 }));
+
+// ---- In Hindi ----
+test('in Hindi it listens, asks and answers in Hindi', async () => {
+  const { useWords } = await import('../src/logic/lang.js'); useWords('hi'); micIs('granted', 1); spoken.length = 0;
+  replies.push({ heard: 'आज हम लोबिया और टमाटर आलू बना रहे हैं' }); start(); await wait(1900); // the test before left the mic held
+  assert.equal(talk.get().title, 'लोबिया और टमाटर आलू?'); assert.match(talk.get().lines[0], /नई डिश/); assert.equal(talk.get().said, 'आज हम लोबिया और टमाटर आलू बना रहे हैं');
+  assert.ok(spoken.length && spoken.every((t) => !/[a-z]/i.test(t)), spoken.join(' | '));
+  replies.push({ heard: 'हां' }); hear(); await wait(900);
+  const added = store.get().dishes.at(-1); assert.deepEqual([added.name, added.hi], ['Tamatar aloo', 'टमाटर आलू']); assert.match(talk.get().lines[0], /आज के लिए दर्ज/);
+  assert.ok(spoken.every((t) => !/[a-z]/i.test(t)), spoken.join(' | ')); useWords('en');
+});

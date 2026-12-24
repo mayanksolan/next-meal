@@ -45,7 +45,7 @@ function scan(text, dishes) {
 export const findDishes = (text, dishes) => scan(text, dishes).map((h) => h.dish);
 
 // Words around a dish that are not a dish: "with roti", "ban raha hai".
-const AROUND = new Set('were thats im ill id am be going gonna will would all also too only just both plus sir ji hum ham log ban bana banao banaya banayenge banega banegi raha rahi rahe hain ho ka ki ke ko se sabji sabzi subji subzi dish dishes dal daal roti rotis rice chawal chapati phulka salad raita dahi curd papad achar pickle masala wali wala tadka fry dry gravy bread'.split(' '));
+const AROUND = new Set('makke makki sirf were thats im ill id am be going gonna will would all also too only just both plus sir ji hum ham log ban bana banao banaya banayenge banega banegi raha rahi rahe hain ho ka ki ke ko se sabji sabzi subji subzi dish dishes dal daal roti rotis rice chawal chapati phulka salad raita dahi curd papad achar pickle masala wali wala tadka fry dry gravy bread'.split(' '));
 const FOOD = new Set('aloo aalu alu allu potato potatoes tomato tomatoes tamatar matar mutter peas paneer gobi gobhi bhindi okra palak methi baingan lauki tori turai karela kaddu mushroom beans gajar mooli arbi chana dal daal masoor moong rajma paratha parantha halwa kofta curry sabji sabzi pulao biryani khichdi kheer dosa idli sambar'.split(' '));
 const isName = (w) => !PLAIN.has(w) && !AROUND.has(w);
 // Dishes that were named but are not on the list: "tomato aloo" in "lobiya and tomato aloo".

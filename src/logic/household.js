@@ -2,19 +2,24 @@
 // Every function takes the saved household `s` and returns text or a changed copy.
 import { addDays, daysBetween, forecast, breakfast, breakfasts, breakfastDay, dishesOn, mealOf, lunchDone, isCookDay, byId, logMeal, awayOn, setAway, clearAway } from './rules.js';
 import { ago, today, when } from './dates.js';
-import { low, names } from './words.js';
+import { tr } from './lang.js';
+import { low, nameOf, names, vegOf } from './words.js';
 
-export const HOW = { out: 'Eating out', order: 'Food delivered' };
-export const KIND = { dal: 'Dal', sabji: 'Sabji', full: 'Full lunch', breakfast: 'Breakfast', sweet: 'Sweet' };
+export const HOW = ['out', 'order'];
+export const howText = (how, past) => ({ out: past ? tr('Ate out', 'बाहर खाया') : tr('Eating out', 'बाहर खाएंगे'), order: tr('Food delivered', past ? 'खाना मंगवाया' : 'खाना मंगवाएंगे') })[how] ?? '';
+export const kinds = () => ({ dal: tr('Dal', 'दाल'), sabji: tr('Sabji', 'सब्ज़ी'), full: tr('Full lunch', 'पूरा खाना'), breakfast: tr('Breakfast', 'नाश्ता'), sweet: tr('Sweet', 'मीठा') });
+// A meal's name. Hindi has another form before words like "के लिए": pass `before`.
+export const mealText = (meal, before) => tr(meal, { breakfast: before ? 'नाश्ते' : 'नाश्ता', lunch: before ? 'दोपहर के खाने' : 'दोपहर का खाना', dinner: before ? 'रात के खाने' : 'रात का खाना', sweet: 'मीठा' }[meal]);
+export const lastText = (days) => tr(`Last made ${ago(days)}`, `पिछली बार ${ago(days)}`);
+export const neverText = () => tr('Not saved in the app yet', 'ऐप में अभी दर्ज नहीं');
 
 // ---- Reading ----
 export function awayText(s, date, meal) {
-  const how = awayOn(s, date, meal);
-  return how === 'out' && date < today() ? 'Ate out' : HOW[how] ?? '';
+  return howText(awayOn(s, date, meal), date < today());
 }
 export function whyText(why) {
-  const made = why.last ? `Last made ${ago(why.days)}` : 'Not saved in the app yet';
-  return why.veg ? `${made}, ${why.veg} is at home` : made;
+  const made = why.last ? lastText(why.days) : neverText();
+  return why.veg ? `${made}, ${tr(`${why.veg} is at home`, `${vegOf(why.veg)} घर में है`)}` : made;
 }
 export const eatenAt = (s, date, meal) => dishesOn(s, date).filter((d) => mealOf(s, date, d) === meal);
 export const breakfastDate = (s) => breakfastDay(s, today(), new Date().getHours());
@@ -29,8 +34,8 @@ export function lunchPlan(s, end) {
 // Breakfast names by day: saved ones first, then suggestions from the day Today is talking about.
 export function breakfastPlan(s, from, end) {
   const start = breakfastDate(s), map = new Map();
-  for (let d = from; d <= end && d < start; d = addDays(d, 1)) map.set(d, [...eatenAt(s, d, 'breakfast').map((x) => x.name), awayText(s, d, 'breakfast')].filter(Boolean));
-  if (end >= start) for (const x of breakfasts(s, start, daysBetween(start, end) + 1)) map.set(x.date, x.away ? [awayText(s, x.date, 'breakfast')] : x.dishes.map((q) => q.name));
+  for (let d = from; d <= end && d < start; d = addDays(d, 1)) map.set(d, [...eatenAt(s, d, 'breakfast').map(nameOf), awayText(s, d, 'breakfast')].filter(Boolean));
+  if (end >= start) for (const x of breakfasts(s, start, daysBetween(start, end) + 1)) map.set(x.date, x.away ? [awayText(s, x.date, 'breakfast')] : x.dishes.map(nameOf));
   return map;
 }
 
@@ -38,24 +43,25 @@ export function breakfastPlan(s, from, end) {
 export function describeDay(s, d, lunches, mornings) {
   const now = today(), p = lunches.get(d), done = lunchDone(s, d), ds = dishesOn(s, d), early = mornings.get(d) ?? [];
   const tag = (t, l) => (l.length ? `${t}: ${l.map(low).join(', ')}` : ''), dinnerAway = awayText(s, d, 'dinner');
+  const BREAKFAST = tr('Breakfast', 'नाश्ता'), DINNER = tr('Dinner', 'रात'), FULL = tr('Full lunch', 'पूरा खाना'), line = (parts) => parts.filter(Boolean).join(tr('. ', '। '));
   if (ds.length || done || (d <= now && s.away[d])) {
-    const at = (m) => [...eatenAt(s, d, m).map((q) => q.name), awayText(s, d, m)].filter(Boolean);
-    const lunch = [...at('lunch'), ...(s.days[d]?.leftovers ? ['Leftovers'] : []), ...at('sweet')];
-    const detail = [lunch.slice(1).join(', '), tag('Breakfast', d > now ? early : at('breakfast')), tag('Dinner', at('dinner'))].filter(Boolean).join('. ');
-    return { title: lunch[0] ?? 'No lunch saved', detail: detail || (ds[0]?.role === 'full' ? 'Full lunch' : ''), saved: d <= now };
+    const at = (m) => [...eatenAt(s, d, m).map(nameOf), awayText(s, d, m)].filter(Boolean);
+    const lunch = [...at('lunch'), ...(s.days[d]?.leftovers ? [tr('Leftovers', 'बचा हुआ खाना')] : []), ...at('sweet')];
+    const detail = line([lunch.slice(1).join(', '), tag(BREAKFAST, d > now ? early : at('breakfast')), tag(DINNER, at('dinner'))]);
+    return { title: lunch[0] ?? tr('No lunch saved', 'दोपहर का खाना दर्ज नहीं'), detail: detail || (ds[0]?.role === 'full' ? FULL : ''), saved: d <= now };
   }
   if (p?.main) {
-    const next = lunches.get(addDays(d, 1))?.main, dinner = (s.extras[d]?.dinner ?? []).map((i) => byId(s, i).name);
-    return { title: p.main.name, planned: p.main, detail: [p.sabji?.name ?? 'Full lunch', next?.soak ? `Soak ${low(next.name)}` : '', tag('Breakfast', early), tag('Dinner', dinner), tag('Dinner', dinnerAway ? [dinnerAway] : [])].filter(Boolean).join('. ') };
+    const next = lunches.get(addDays(d, 1))?.main, dinner = (s.extras[d]?.dinner ?? []).map((i) => nameOf(byId(s, i)));
+    return { title: nameOf(p.main), planned: p.main, detail: line([p.sabji ? nameOf(p.sabji) : FULL, next?.soak ? tr(`Soak ${low(next.name)}`, `${nameOf(next)} भिगोना है`) : '', tag(BREAKFAST, early), tag(DINNER, dinner), tag(DINNER, dinnerAway ? [dinnerAway] : [])]) };
   }
-  if (!isCookDay(s, d)) return { title: 'Free day', detail: d < now ? 'Nothing saved' : ['Leftovers, or anything', tag('Breakfast', early), tag('Dinner', dinnerAway ? [dinnerAway] : [])].filter(Boolean).join('. ') };
-  return { title: 'Nothing saved', detail: 'Tap to add' };
+  if (!isCookDay(s, d)) return { title: tr('Free day', 'छुट्टी का दिन'), detail: d < now ? tr('Nothing saved', 'कुछ दर्ज नहीं') : line([tr('Leftovers, or anything', 'बचा हुआ, या कुछ भी'), tag(BREAKFAST, early), tag(DINNER, dinnerAway ? [dinnerAway] : [])]) };
+  return { title: tr('Nothing saved', 'कुछ दर्ज नहीं'), detail: tr('Tap to add', 'जोड़ने के लिए दबाएं') };
 }
 
 // "Dal, every week, winter only"
 export function describeDish(d) {
-  const often = d.saturday ? 'Saturdays' : d.weekend ? 'weekends' : d.every <= 7 ? 'every week' : `every ${Math.round(d.every / 7)} weeks`;
-  return [KIND[d.role], often, d.winter && 'winter only', d.alsoLunch && 'sometimes lunch or dinner', d.ahead && 'can be made ahead'].filter(Boolean).join(', ');
+  const often = d.saturday ? tr('Saturdays', 'शनिवार को') : d.weekend ? tr('weekends', 'शनिवार-रविवार') : d.every <= 7 ? tr('every week', 'हर हफ़्ते') : tr(`every ${Math.round(d.every / 7)} weeks`, `हर ${Math.round(d.every / 7)} हफ़्ते में`);
+  return [kinds()[d.role], often, d.winter && tr('winter only', 'सिर्फ़ सर्दियों में'), d.alsoLunch && tr('sometimes lunch or dinner', 'कभी दोपहर या रात में भी'), d.ahead && tr('can be made ahead', 'पहले से बन सकता है')].filter(Boolean).join(', ');
 }
 
 // ---- Changing ----
@@ -81,7 +87,10 @@ export function commit(s, date, ids, meal) {
   const next = logMeal(s, date, ids, false, meal ?? null);
   return meal === 'breakfast' || meal === 'dinner' ? next : { ...next, pins: without(s.pins, date) };
 }
-export const commitText = (s, date, ids) => `${names(ids.map((i) => byId(s, i)))} ${date > today() ? 'planned' : 'saved'} for ${when(date)}`;
+export const commitText = (s, date, ids) => {
+  const what = names(ids.map((i) => byId(s, i))), later = date > today();
+  return tr(`${what} ${later ? 'planned' : 'saved'} for ${when(date)}`, `${when(date)} के लिए ${what} ${later ? 'तय' : 'दर्ज'}`);
+};
 
 // Replaces a whole day with what was ticked. `picks` and `away` map a meal to its choice.
 export function saveDay(s, date, { picks = {}, away = {}, leftovers = false }) {
