@@ -103,6 +103,9 @@ export function breakfast(s, date, ahead = false) {
   return choose(rank(s, date, test), near, s.skips[date] ?? []);
 }
 
+// Which day's breakfast to talk about: today's in the morning, tomorrow's after that.
+export const breakfastDay = (s, today, hour) => (hour >= 12 || lunchDone(s, today) ? addDays(today, 1) : today);
+
 export function nextCookDay(s, date) {
   for (let i = 1; i <= 7; i++) if (isCookDay(s, addDays(date, i))) return addDays(date, i);
   return addDays(date, 1);

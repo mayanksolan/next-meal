@@ -53,7 +53,7 @@ First version: one phone. Later: family sharing by email invite, settings screen
 
 Mockups: "Your mix" on the Next Meal mockups canvas.
 
-- Today: tear-off page with lunch, and a calendar of last week and this week below.
+- Today: tear-off page with lunch, a breakfast line (today's until noon or until lunch is saved, then tomorrow's), and a calendar of last week and this week below.
 - Week: Monday to Sunday in large text, with buttons for the week before and after. Future weeks are forecasts that rearrange, except dishes a person pinned to a day.
 - Month (called Cooked in the mockups): full month calendar, also opened from Today and Week. Tapping a day opens its week in large text.
 - Dishes: all dishes, longest wait first, overdue ones marked.

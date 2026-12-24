@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DISHES, SETTINGS } from '../public/js/dishes.js';
 import { migrate } from '../public/js/store.js';
-import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId } from '../public/js/rules.js';
+import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay } from '../public/js/rules.js';
 
 const state = (log = {}, more = {}) => ({ dishes: structuredClone(DISHES), settings: SETTINGS, days: log, pins: {}, skips: {}, veg: [], ...more });
 const on = (...ids) => ({ dishes: ids });
@@ -52,6 +52,14 @@ test('dinner sits beside breakfast and lunch without replacing them', () => {
   let s = logMeal(state(), WED, ['poha']); s = logMeal(s, WED, ['arhar', 'gobi-aloo']); s = logMeal(s, WED, ['gobi-paratha'], false, 'dinner');
   assert.deepEqual(s.days[WED].dishes, ['poha', 'arhar', 'gobi-aloo', 'gobi-paratha']); assert.equal(lastMade(s, 'gobi-paratha', SAT), WED);
   s = logMeal(s, WED, ['rajma'], false, 'dinner'); assert.deepEqual(s.days[WED].dishes, ['poha', 'arhar', 'gobi-aloo', 'rajma']);
+});
+test('breakfast is for today in the morning and tomorrow afterwards', () => {
+  assert.equal(breakfastDay(state(), WED, 8), WED); assert.equal(breakfastDay(state(), WED, 12), addDays(WED, 1));
+  assert.equal(breakfastDay(state({ [WED]: on('arhar') }), WED, 9), addDays(WED, 1)); assert.equal(breakfastDay(state({ [WED]: on('poha') }), WED, 9), WED);
+});
+test('swapping breakfast moves on and leaves lunch alone', () => {
+  const s = state(), b = breakfast(s, WED).id, t = { ...s, skips: { [WED]: [b] } };
+  assert.notEqual(breakfast(t, WED).id, b); assert.equal(suggest(t, WED).main.id, suggest(s, WED).main.id);
 });
 test('dinner alone does not count as lunch', () => assert.equal(lunchDone(logMeal(state(), WED, ['rajma'], false, 'dinner'), WED), false));
 test('a planned breakfast comes first and leaves the lunch plan alone', () => { const s = state({}, { extras: { [WED]: { breakfast: ['gobi-paratha'] } } }); assert.equal(breakfast(s, WED).id, 'gobi-paratha'); assert.equal(breakfast(s, WED, true).id, 'gobi-paratha'); assert.equal(suggest(s, WED).main.role, 'dal'); });
