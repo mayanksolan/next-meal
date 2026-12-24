@@ -15,7 +15,7 @@ Run it with `npm start`, then open http://localhost:8792. Run the checks with `n
 - [x] Add a dish by voice: name, kind, how often, soaking (24 December; tested with typed sentences only)
 - [x] Month tab, full lunches (saag with makke ki roti), parathas for breakfast, lunch or dinner (24 December)
 - [x] Project on GitHub, private (24 December)
-- [x] Breakfast suggestion on Today (24 December)
+- [x] Breakfast suggestion on Today and in the calendar (24 December)
 
 ## Next
 

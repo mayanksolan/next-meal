@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { suggest, forecast, breakfast, focusDay, addDays, daysBetween, weekday, lastMade, logMeal, soakTonight, dishesOn, lunchDone, isCookDay, isMain, byId, mealOf, standsAlone, breakfastDay } from './rules.js';
+import { suggest, forecast, breakfast, focusDay, addDays, daysBetween, weekday, lastMade, logMeal, soakTonight, dishesOn, lunchDone, isCookDay, isMain, byId, mealOf, standsAlone, breakfastDay, breakfasts } from './rules.js';
 import { understand, readMeal } from './understand.js';
 import { readName, readKind, readOften, readYesNo, traits, sameName } from './adddish.js';
 import { speak, listen, hush, canListen } from './voice.js';
@@ -45,6 +45,13 @@ function lunchBlock(date) {
   return ds.map((d) => dishRow(d, x.why[d.id], date)).join('') + soak + `<div class="pair"><button class="btn" data-do="accept" data-date="${date}">${isToday ? "We're making this" : `Plan this for ${when(date)}`}</button>${micBtn}</div>`;
 }
 const bfDay = () => breakfastDay(S(), today(), new Date().getHours());
+// Breakfast names by day: saved ones before today, suggestions from the day Today is talking about.
+function bfNames(from, end) {
+  const saved = (d) => dishesOn(S(), d).filter((x) => mealOf(S(), d, x) === 'breakfast'), start = bfDay(), map = new Map();
+  for (let d = from; d <= end && d < start; d = addDays(d, 1)) map.set(d, saved(d).map((x) => x.name));
+  if (end >= start) for (const x of breakfasts(S(), start, daysBetween(start, end) + 1)) map.set(x.date, x.dishes.map((q) => q.name));
+  return map;
+}
 function breakfastBlock() {
   const date = bfDay(), saved = dishesOn(S(), date).filter((d) => mealOf(S(), date, d) === 'breakfast'), planned = S().extras[date]?.breakfast?.length, b = saved[0] ?? breakfast(S(), date);
   if (!b) return '';
@@ -53,14 +60,15 @@ function breakfastBlock() {
   return `<section class="bf" aria-label="Breakfast"><div><h3>Breakfast ${when(date)}</h3><b>${saved.length ? esc(names(saved)) : name}</b><p>${note}</p></div>${done ? '' : `<button class="round fill" data-do="bfyes" data-id="${b.id}" data-date="${date}" aria-label="Choose ${name} for breakfast ${when(date)}">${ic('check')}</button>`}${saved.length ? `<button class="link" data-do="edit" data-date="${date}">Change</button>` : `<button class="round" data-do="bfskip" data-id="${b.id}" data-date="${date}" aria-label="Change breakfast, ${name}">${ic('swap')}</button>`}</section>`;
 }
 function cells(from, n, month) {
-  const now = today(), end = addDays(from, n - 1), plan = end >= now ? new Map(forecast(S(), now, daysBetween(now, end) + 1).map((x) => [x.date, x])) : new Map();
+  const now = today(), end = addDays(from, n - 1), plan = end >= now ? new Map(forecast(S(), now, daysBetween(now, end) + 1).map((x) => [x.date, x])) : new Map(), early = bfNames(from, end);
   return `<div class="grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => `<span class="${i === 6 ? 'sun' : ''}">${d}</span>`).join('')}${Array.from({ length: n }, (_, i) => {
     const d = addDays(from, i), logged = dishesOn(S(), d).filter((x) => mealOf(S(), d, x) !== 'breakfast'), p = plan.get(d);
     const names = logged.length ? logged.map((x) => x.name) : p && !p.done ? [p.main, p.sabji].filter(Boolean).map((x) => x.name) : [];
     if (S().days[d]?.leftovers) names.push('Leftovers');
+    const bf = early.get(d) ?? [];
     const c = d === now ? 'now' : d > now && names.length ? 'plan' : weekday(d) === 0 ? 'sun' : month && monthName(d) !== month ? 'out' : '';
-    return `<button class="cell ${c}" data-do="openweek" data-date="${d}" aria-label="Week of ${nice(d)}. ${esc(names.join(', '))}"><b>${dayNum(d)}</b>${names.map((x) => `<span>${esc(low(x))}</span>`).join('')}</button>`;
-  }).join('')}</div>`;
+    return `<button class="cell ${c}" data-do="openweek" data-date="${d}" aria-label="Week of ${nice(d)}. ${esc(names.join(', '))}${bf.length ? `. Breakfast: ${esc(bf.join(', '))}` : ''}"><b>${dayNum(d)}</b>${names.map((x) => `<span>${esc(low(x))}</span>`).join('')}${bf.length ? `<span class="early">${bf.map((x) => esc(low(x))).join(', ')}</span>` : ''}</button>`;
+  }).join('')}</div>${[...early.values()].some((x) => x.length) ? '<p class="key">Breakfast is below the line.</p>' : ''}`;
 }
 
 const screens = {
@@ -73,18 +81,18 @@ const screens = {
     <section class="cal" aria-label="Last week and this week">${cells(addDays(monday(now), -7), 14)}<button class="tomonth" data-do="openmonth" data-date="${now}">${ic('cal')}See the full month</button></section>${tabs('today')}`;
   },
   week() {
-    const now = today(), from = addDays(monday(now), ui.week * 7), end = addDays(from, 6), plan = end >= now ? new Map(forecast(S(), now, daysBetween(now, end) + 1).map((x) => [x.date, x])) : new Map();
+    const now = today(), from = addDays(monday(now), ui.week * 7), end = addDays(from, 6), plan = end >= now ? new Map(forecast(S(), now, daysBetween(now, end) + 1).map((x) => [x.date, x])) : new Map(), early = bfNames(from, end);
     const title = { '-1': 'Last week', 0: 'This week', 1: 'Next week' }[ui.week] ?? (ui.week < 0 ? `${-ui.week} weeks ago` : `In ${ui.week} weeks`);
     const row = (d) => {
-      const p = plan.get(d), done = lunchDone(S(), d), ds = dishesOn(S(), d), sun = weekday(d) === 0;
-      if (d === now && !done && isCookDay(S(), d)) return `<section class="now-card"><div><strong>${dayNum(d)}</strong><span>Lunch today</span></div>${lunchBlock(d)}</section>`;
+      const p = plan.get(d), done = lunchDone(S(), d), ds = dishesOn(S(), d), sun = weekday(d) === 0, bf = (early.get(d) ?? []).map(low).join(', ');
+      if (d === now && !done && isCookDay(S(), d)) return `<section class="now-card"><div><strong>${dayNum(d)}</strong><span>Lunch today</span></div>${lunchBlock(d)}${bf ? `<p class="note">Breakfast: ${esc(bf)}</p>` : ''}</section>`;
       let a, b = '', planned = false;
       if (ds.length || done) {
         const at = (m) => ds.filter((q) => mealOf(S(), d, q) === m).map((q) => q.name), left = S().days[d].leftovers, parts = [...at('lunch'), ...(left ? ['Leftovers'] : []), ...at('sweet')], tag = (t, l) => (l.length ? `${t}: ${l.map(low).join(', ')}` : '');
         a = parts.shift() ?? 'No lunch saved'; b = [parts.join(', '), tag('Breakfast', at('breakfast')), tag('Dinner', at('dinner'))].filter(Boolean).join('. ') || (ds[0]?.role === 'full' ? 'Full lunch' : '');
       }
-      else if (p?.main) { planned = true; a = p.main.name; b = p.sabji?.name ?? 'Full lunch'; const nx = plan.get(addDays(d, 1)); if (nx?.main?.soak) b += `. Soak ${low(nx.main.name)}`; const e = S().extras[d] ?? {}; for (const [k, t] of [['breakfast', 'Breakfast'], ['dinner', 'Dinner']]) if (e[k]?.length) b += `. ${t}: ${e[k].map((i) => low(byId(S(), i).name)).join(', ')}`; }
-      else if (!isCookDay(S(), d)) { a = 'Free day'; b = d < now ? 'Nothing saved' : 'Leftovers, or anything'; }
+      else if (p?.main) { planned = true; a = p.main.name; b = p.sabji?.name ?? 'Full lunch'; const nx = plan.get(addDays(d, 1)); if (nx?.main?.soak) b += `. Soak ${low(nx.main.name)}`; if (bf) b += `. Breakfast: ${bf}`; const eve = S().extras[d]?.dinner; if (eve?.length) b += `. Dinner: ${eve.map((i) => low(byId(S(), i).name)).join(', ')}`; }
+      else if (!isCookDay(S(), d)) { a = 'Free day'; b = d < now ? 'Nothing saved' : `Leftovers, or anything${bf ? `. Breakfast: ${bf}` : ''}`; }
       else { a = 'Nothing saved'; b = 'Tap to add'; }
       return `<div class="day ${planned ? 'plan' : ''}"><button data-do="edit" data-date="${d}"><span class="num ${sun ? 'sun' : ''}"><b>${dayNum(d)}</b>${DAYS[weekday(d)].slice(0, 3)}</span><span class="what"><b>${esc(a)}</b>${esc(b)}</span></button>${planned ? `<button class="round" data-do="skip" data-id="${p.main.id}" data-date="${d}" aria-label="Change ${esc(p.main.name)}">${ic('swap')}</button>` : ds.length || done ? `<span style="color:var(--main)">${ic('check')}</span>` : ''}</div>`;
     };

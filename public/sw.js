@@ -1,5 +1,5 @@
 // Fresh copy when online, saved copy when offline.
-const CACHE = 'next-meal-9';
+const CACHE = 'next-meal-10';
 const FILES = ['./', 'app.css', 'js/app.js', 'js/adddish.js', 'js/dishes.js', 'js/rules.js', 'js/store.js', 'js/understand.js', 'js/voice.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('next-meal-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));

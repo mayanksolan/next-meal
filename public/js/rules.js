@@ -103,6 +103,18 @@ export function breakfast(s, date, ahead = false) {
   return choose(rank(s, date, test), near, s.skips[date] ?? []);
 }
 
+// Breakfasts for a run of days: what was saved, else what would be suggested in turn.
+export function breakfasts(s, from, count) {
+  let sim = s;
+  return Array.from({ length: count }, (_, i) => {
+    const date = addDays(from, i), saved = dishesOn(sim, date).filter((d) => mealOf(sim, date, d) === 'breakfast');
+    if (saved.length) return { date, dishes: saved };
+    const b = breakfast(sim, date);
+    if (b) sim = logMeal(sim, date, [b.id], false, 'breakfast');
+    return { date, dishes: b ? [b] : [] };
+  });
+}
+
 // Which day's breakfast to talk about: today's in the morning, tomorrow's after that.
 export const breakfastDay = (s, today, hour) => (hour >= 12 || lunchDone(s, today) ? addDays(today, 1) : today);
 

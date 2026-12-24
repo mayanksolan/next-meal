@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DISHES, SETTINGS } from '../public/js/dishes.js';
 import { migrate } from '../public/js/store.js';
-import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay } from '../public/js/rules.js';
+import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, breakfasts } from '../public/js/rules.js';
 
 const state = (log = {}, more = {}) => ({ dishes: structuredClone(DISHES), settings: SETTINGS, days: log, pins: {}, skips: {}, veg: [], ...more });
 const on = (...ids) => ({ dishes: ids });
@@ -56,6 +56,14 @@ test('dinner sits beside breakfast and lunch without replacing them', () => {
 test('breakfast is for today in the morning and tomorrow afterwards', () => {
   assert.equal(breakfastDay(state(), WED, 8), WED); assert.equal(breakfastDay(state(), WED, 12), addDays(WED, 1));
   assert.equal(breakfastDay(state({ [WED]: on('arhar') }), WED, 9), addDays(WED, 1)); assert.equal(breakfastDay(state({ [WED]: on('poha') }), WED, 9), WED);
+});
+test('the calendar starts with the same breakfast as the suggestion and does not repeat it next day', () => {
+  const s = state(), f = breakfasts(s, WED, 14); assert.equal(f.length, 14); assert.equal(f[0].dishes[0].id, breakfast(s, WED).id);
+  for (let i = 1; i < f.length; i++) assert.notEqual(f[i].dishes[0].id, f[i - 1].dishes[0].id, f[i].date);
+});
+test('the calendar shows saved and planned breakfasts as they are', () => {
+  const next = addDays(WED, 1), f = breakfasts(state({ [WED]: on('poha', 'arhar') }, { extras: { [next]: { breakfast: ['gobi-paratha'] } } }), WED, 2);
+  assert.deepEqual(f.map((x) => x.dishes.map((d) => d.id)), [['poha'], ['gobi-paratha']]);
 });
 test('swapping breakfast moves on and leaves lunch alone', () => {
   const s = state(), b = breakfast(s, WED).id, t = { ...s, skips: { [WED]: [b] } };
