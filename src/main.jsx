@@ -1,10 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import config from './firebase.js';
+import { open } from './state/family.js';
 import { load } from './state/store.js';
 import './app.css';
 
 load();
+if (config) open(() => import('./state/cloud.js').then((m) => m.connect(config)));
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
 
 // The offline copy is only for the built app. While developing it would show old files.

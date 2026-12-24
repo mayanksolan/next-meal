@@ -1,13 +1,13 @@
-# Puts the site online whenever main changes, but only if the tests pass.
+# Tests every change. When main changes and the tests pass, puts the site online.
 name: Publish site
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -22,10 +22,23 @@ jobs:
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
+  privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The emulator needs a recent Java, which GitHub's machines already have.
+      - run: JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH npx --yes --package firebase-tools@16 npm run test:privacy
   publish:
-    needs: build
+    if: github.ref == 'refs/heads/main'
+    needs: [build, privacy]
     runs-on: ubuntu-latest
     permissions:
       pages: write

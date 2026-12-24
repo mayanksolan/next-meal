@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import * as store from './store.js';
+import { family } from './family.js';
 import { toast } from './save.js';
 import { talk } from './talk.js';
 import * as address from './route.js';
 
 export const useHousehold = () => useSyncExternalStore(store.subscribe, store.get);
+export const useFamily = () => useSyncExternalStore(family.subscribe, family.get);
 export const useToast = () => useSyncExternalStore(toast.subscribe, toast.get);
 export const useTalk = () => useSyncExternalStore(talk.subscribe, talk.get);
 export const useRoute = () => useSyncExternalStore(address.subscribe, address.route);

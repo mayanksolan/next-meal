@@ -1,3 +1,4 @@
+import Family from '../components/Family.jsx';
 import Icon from '../components/Icon.jsx';
 import Tabs from '../components/Tabs.jsx';
 import * as store from '../state/store.js';
@@ -20,12 +21,14 @@ const Picture = ({ main, accent, late, light }) => (
   </svg>
 );
 
-export default function Colours() {
+export default function Settings() {
   const s = useHousehold();
   return (
     <>
-      <header className="top"><div><a className="round bare white" href="#dishes" aria-label="Back to dishes"><Icon name="back" /></a><h1>Colours</h1></div><p>This changes only your phone.</p></header>
+      <header className="top"><div><a className="round bare white" href="#dishes" aria-label="Back to dishes"><Icon name="back" /></a><h1>Settings</h1></div></header>
       <main className="sheet">
+        <Family />
+        <div className="about"><h2>Colours</h2><p>This changes only your phone.</p></div>
         {THEMES.map((t) => (
           <button key={t.id} className="theme" aria-pressed={s.theme === t.id} onClick={() => store.set({ ...s, theme: t.id }, { undoable: false })}>
             <Picture {...t} /><span><b>{t.name}</b>{t.about}</span><span className="tick"><Icon name="check" /></span>

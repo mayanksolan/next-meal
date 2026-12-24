@@ -1,0 +1,33 @@
+rules_version = '2';
+// Who may see and change what. A family is open only to the emails on its list.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.token.email.lower(); }
+
+    match /families/{family} {
+      function valid(d) {
+        return d.keys().hasOnly(['name', 'owner', 'emails'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && d.emails is list && d.emails.size() <= 20 && d.owner in d.emails;
+      }
+      allow read: if signedIn() && me() in resource.data.emails;
+      // A new family starts with only the person who made it.
+      allow create: if signedIn() && valid(request.resource.data)
+        && request.resource.data.owner == me() && request.resource.data.emails == [me()];
+      // Anyone in the family can add people, and can leave. Only the person who started it can remove others.
+      allow update: if signedIn() && me() in resource.data.emails && valid(request.resource.data)
+        && request.resource.data.owner == resource.data.owner
+        && (resource.data.owner == me() || request.resource.data.emails.hasAll(resource.data.emails.removeAll([me()])));
+
+      match /data/{record} {
+        function familyNow() { return get(/databases/$(database)/documents/families/$(family)).data; }
+        function familyAfter() { return getAfter(/databases/$(database)/documents/families/$(family)).data; }
+        allow read: if signedIn() && me() in familyNow().emails;
+        // "After", because a new family and its dishes are saved together.
+        allow create, update: if signedIn() && me() in familyAfter().emails
+          && record.matches('^(dishes|home|[0-9]{4}-[0-9]{2})$');
+      }
+    }
+  }
+}

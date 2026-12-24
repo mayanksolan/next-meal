@@ -1,20 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react';
 import { AppContext } from './AppContext.jsx';
 import Toast from './components/Toast.jsx';
-import Colours from './screens/Colours.jsx';
 import Dishes from './screens/Dishes.jsx';
 import Month, { LAST_MONTH } from './screens/Month.jsx';
+import Settings from './screens/Settings.jsx';
 import Talk from './screens/Talk.jsx';
 import Today from './screens/Today.jsx';
+import Welcome from './screens/Welcome.jsx';
 import Week, { LAST_WEEK } from './screens/Week.jsx';
 import Sheet from './sheets/Sheet.jsx';
 import { addDays, daysBetween } from './logic/rules.js';
 import { monday, monthsFromNow, today } from './logic/dates.js';
-import { useHousehold, useRoute, useTalk } from './state/hooks.js';
+import { useFamily, useHousehold, useRoute, useTalk } from './state/hooks.js';
 import { go } from './state/route.js';
 import { leave, pause } from './state/talk.js';
 
-const SCREENS = { today: Today, week: Week, cooked: Month, dishes: Dishes, colours: Colours, talk: Talk };
+const SCREENS = { today: Today, week: Week, cooked: Month, dishes: Dishes, settings: Settings, talk: Talk };
 
 function useTheme(theme) {
   useLayoutEffect(() => {
@@ -33,7 +34,7 @@ function useComingAndGoing() {
 }
 
 export default function App() {
-  const { theme } = useHousehold(), route = useRoute(), talking = useTalk();
+  const { theme } = useHousehold(), { step } = useFamily(), open = step === 'off' || step === 'in', route = useRoute(), talking = useTalk();
   const [week, setWeek] = useState(0), [month, setMonth] = useState(0), [filter, setFilter] = useState('all'), [sheet, setSheet] = useState(null);
   useTheme(theme);
   useComingAndGoing();
@@ -52,12 +53,12 @@ export default function App() {
     };
   }, [week, month, filter]);
 
-  const Screen = route === 'talk' && !talking ? Today : SCREENS[route] ?? Today;
+  const Screen = !open ? Welcome : route === 'talk' && !talking ? Today : SCREENS[route] ?? Today;
   return (
     <AppContext value={app}>
       <div id="app"><Screen /></div>
       <Toast />
-      <Sheet sheet={sheet} close={() => setSheet(null)} />
+      <Sheet sheet={open ? sheet : null} close={() => setSheet(null)} />
     </AppContext>
   );
 }

@@ -28,7 +28,7 @@ export default function Dishes() {
   return (
     <>
       <header className="top">
-        <div><h1>Our dishes</h1><a className="round bare white" href="#colours" aria-label="Colours"><Icon name="gear" /></a><button className="add" onClick={add}><Icon name="plus" />Add dish</button></div>
+        <div><h1>Our dishes</h1><a className="round bare white" href="#settings" aria-label="Settings"><Icon name="gear" /></a><button className="add" onClick={add}><Icon name="plus" />Add dish</button></div>
         <div className="chips">
           {Object.entries(FILTERS).map(([k, [label]]) => <button key={k} className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{k === 'all' ? `${label} ${shown.length}` : label}</button>)}
         </div>
