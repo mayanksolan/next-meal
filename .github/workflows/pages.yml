@@ -33,9 +33,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Google's Firestore emulator runs on Java.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm ci
-      # The emulator needs a recent Java, which GitHub's machines already have.
-      - run: JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH npx --yes --package firebase-tools@16 npm run test:privacy
+      - run: npx --yes --package firebase-tools@16 npm run test:privacy
   publish:
     if: github.ref == 'refs/heads/main'
     needs: [build, privacy]
