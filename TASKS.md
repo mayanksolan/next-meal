@@ -26,8 +26,8 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [ ] Add last week's meals
 - [ ] Test on an Android phone in Chrome: voice, icon, offline
 - [ ] Family sharing (branch `feat/family-sharing`): built and tested with Google's Firestore emulator. Left:
-  - [ ] The user creates the Firebase project: Google sign-in on, Firestore on (Mumbai, `asia-south1`), web app added, `firestore.rules` pasted in and published, `mayanksolan.github.io` and `localhost` allowed for sign-in
-  - [ ] Put the project's settings in `src/firebase.js`
+  - [x] The user creates the Firebase project: Google sign-in on, Firestore on (Mumbai, `asia-south1`), web app added, `firestore.rules` pasted in and published, `mayanksolan.github.io` and `localhost` allowed for sign-in
+  - [x] Put the project's settings in `src/firebase.js`
   - [ ] Try real sign-in, two phones and offline, then merge into main
 
 ## Later
