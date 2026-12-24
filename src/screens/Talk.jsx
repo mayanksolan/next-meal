@@ -6,13 +6,19 @@ import { useTalk } from '../state/hooks.js';
 
 const STATUS = {
   speaking: ['Speaking', 'Tap the mic to answer now'],
-  starting: ['Getting ready', 'Wait for “Listening”'],
+  starting: ['Getting ready', 'If your phone asks, allow the microphone'],
   listening: ['Listening', 'Answer, or ask for something else'],
   idle: ['Tap to talk', 'Or use the buttons'],
   none: ['Use the buttons', 'This browser cannot listen. Try Chrome.'],
 };
 const IDEAS = ['Something quick', 'Different sabji', 'Different dal', 'Leftovers today', 'Eating out', 'Ordering in', 'Tell the cook'];
 const Chip = ({ text }) => <button className="chip" onClick={() => answer([text])}>{text}</button>;
+
+// For when listening does not work. The mic on the phone's own keyboard can be used here too.
+function TypeBox() {
+  const submit = (e) => { e.preventDefault(); const text = new FormData(e.currentTarget).get('say').trim(); if (text) answer([text]); };
+  return <form className="type" onSubmit={submit}><input name="say" aria-label="Type what you want to say" placeholder="Or type here" autoComplete="off" enterKeyHint="send" /><button className="btn">Send</button></form>;
+}
 
 export default function Talk() {
   const t = useTalk(), { openSheet } = useApp(), [heading, help] = STATUS[t.status];
@@ -34,6 +40,7 @@ export default function Talk() {
       </main>
       <section className={`voice ${t.status}`}>
         <div><button className="round mic" aria-label="Talk" onClick={hear}><Icon name="mic" /></button><div><strong>{heading}</strong>{hint}</div></div>
+        {(t.status === 'idle' || t.status === 'none') && <TypeBox />}
         <div className="chips">
           {t.add ? (
             <>

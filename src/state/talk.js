@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { tiny } from './tiny.js';
 import { save } from './save.js';
 import { go, route } from './route.js';
-import { speak, listen, hush, canListen } from './voice.js';
+import { browserName, canListen, hush, listen, speak, tryMic } from './voice.js';
 import { addDays, breakfast, byId, daysBetween, dishesOn, focusDay, isMain, lastMade, logMeal, lunchDone, awayOn, setAway, soakTonight, suggest } from '../logic/rules.js';
 import { understand, readMeal } from '../logic/understand.js';
 import { readName, readKind, readOften, readYesNo, traits, sameName } from '../logic/adddish.js';
@@ -25,6 +25,7 @@ const quiet = () => { turn++; hush(); };
 // ---- Opening and closing ----
 export const micWorks = () => canListen && !micBlocked;
 export function start() {
+  micBlocked = false;
   talk.set(EMPTY); go('talk');
   // The suggestion is there to read. Whoever tapped the mic wants to speak, so listen at once.
   propose(focusDay(S(), today()), { silent: true });
@@ -47,10 +48,10 @@ async function reply(title, lines, { buttons = [], spoken, proposal = null, pend
   if (listenNext && micWorks()) return hear();
   if (canListen) update({ status: 'idle' });
 }
-const BLOCKED = ['not-allowed', 'service-not-allowed', 'audio-capture'];
+const BLOCKED = ['not-allowed', 'service-not-allowed', 'audio-capture', 'no-start'];
 const PROBLEMS = {
   'no-speech': 'I did not hear anything. Tap the mic and try again.',
-  'no-start': 'The microphone did not start. Close other apps that use it, then tap the mic again.',
+  'no-start': () => `The microphone works, but ${browserName()} did not start listening. Type below, or tap the mic on your keyboard.`,
   'not-allowed': 'The microphone is turned off for this site. Allow it in the browser settings, or use the buttons.',
   'service-not-allowed': 'This browser does not allow listening. Try Chrome, or use the buttons.',
   network: 'Listening needs the internet. The buttons still work.',
@@ -64,9 +65,11 @@ export async function hear() {
   let r = await listen(tell);
   // Phones give up after a short silence. Give people a second chance to answer.
   if (r.error === 'no-speech' && id === turn && route() === 'talk') r = await listen(tell);
+  // Nothing started. See whether it is the microphone or the speech service, and try once more.
+  if (r.error === 'no-start' && id === turn && route() === 'talk') { const error = await tryMic(); r = error ? { error } : id === turn ? await listen(tell) : r; }
   if (id !== turn || route() !== 'talk') return;
   if (r.heard) return answer(r.heard);
-  const problem = PROBLEMS[r.error] ?? `Listening stopped (${r.error}). Tap the mic to try again.`;
+  const known = PROBLEMS[r.error], problem = (typeof known === 'function' ? known() : known) ?? `Listening stopped (${r.error}). Tap the mic to try again.`;
   micBlocked = BLOCKED.includes(r.error);
   update({ status: 'idle', problem });
 }

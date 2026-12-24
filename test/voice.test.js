@@ -65,3 +65,18 @@ test('a phone that goes silent for ever does not leave the mic flashing', async 
   assert.equal(talk.get().status, 'idle'); assert.match(talk.get().problem, /did not hear anything/);
   Object.assign(limits, { start: 5000, silence: 12000 });
 });
+// ---- When listening never starts ----
+const micIs = (state, answerAfter, error) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Android SamsungBrowser/30 Chrome/140', permissions: { query: async () => ({ state }) }, mediaDevices: { getUserMedia: async () => { await wait(answerAfter); if (error) throw Object.assign(new Error(), { name: error }); return { getTracks: () => [{ stop() {} }] }; } } } });
+const deaf = async (run) => { const real = globalThis.SpeechRecognition.prototype.start; globalThis.SpeechRecognition.prototype.start = function () { this.dead = true; }; Object.assign(limits, { start: 80 }); await run(); globalThis.SpeechRecognition.prototype.start = real; Object.assign(limits, { start: 5000 }); };
+
+test('it waits for the person to allow the microphone, then listens', async () => {
+  micIs('prompt', 400); Object.assign(limits, { start: 100 });
+  replies.push({ heard: 'we are making lobia and tomato aloo' }); start(); await wait(250); assert.equal(talk.get().status, 'starting');
+  await wait(1600); assert.equal(talk.get().title, 'Lobiya and tomato aloo?'); Object.assign(limits, { start: 5000 });
+});
+test('a microphone that is not allowed is named as the cause', async () => { micIs('prompt', 10, 'NotAllowedError'); start(); await wait(1300); assert.match(talk.get().problem, /turned off for this site/); });
+test('a browser that never starts listening is named, and typing works', () => deaf(async () => {
+  micIs('granted', 10); start(); await wait(3600);
+  assert.match(talk.get().problem, /microphone works, but Samsung Internet did not start/);
+  answer(['we are making lobia and tomato aloo']); await wait(500); assert.equal(talk.get().title, 'Lobiya and tomato aloo?'); assert.equal(talk.get().status, 'idle', 'it does not try to listen again by itself');
+}));

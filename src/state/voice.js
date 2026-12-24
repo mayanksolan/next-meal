@@ -25,6 +25,20 @@ export function speak(text) {
 // How long to wait for the microphone to come on, and then for someone to say something.
 export const limits = { start: 5000, silence: 12000 };
 
+// Asks for the microphone itself, apart from the speech service. Resolves to null when it works, or
+// to an error. It waits as long as the person needs to answer the browser's question.
+const MIC = { NotAllowedError: 'not-allowed', SecurityError: 'not-allowed', NotFoundError: 'audio-capture', NotReadableError: 'aborted', AbortError: 'aborted' };
+export async function tryMic() {
+  if (!globalThis.navigator?.mediaDevices?.getUserMedia) return null;
+  try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); await wait(300); return null; }
+  catch (e) { return MIC[e.name] ?? 'audio-capture'; }
+}
+const mustAsk = async () => { try { return (await navigator.permissions.query({ name: 'microphone' })).state === 'prompt'; } catch { return false; } };
+export function browserName() {
+  const n = globalThis.navigator ?? {}, ua = n.userAgent ?? '';
+  return n.brave ? 'Brave' : [['SamsungBrowser', 'Samsung Internet'], ['EdgA?', 'Edge'], ['OPR', 'Opera'], ['Firefox', 'Firefox'], ['; wv', 'This app’s built-in browser'], ['Chrome', 'Chrome']].find(([k]) => new RegExp(k).test(ua))?.[1] ?? 'This browser';
+}
+
 // Resolves to { heard: [guesses] } or { error }. `tell` hears { on } once the microphone is really
 // on, and { words } while someone is speaking.
 export async function listen(tell = () => {}) {
@@ -32,6 +46,8 @@ export async function listen(tell = () => {}) {
   // A phone gives its microphone to one listener at a time, and takes a moment to let go of it.
   hush(); const mine = ++latest;
   await Promise.race([released, wait(1000)]);
+  // Until someone allows the microphone, a phone does not say that listening has started.
+  if (await mustAsk()) { const error = await tryMic(); if (error) return { error }; }
   if (mine !== latest) return { error: 'replaced' };
   return new Promise((done) => {
     const r = new Recogniser(); let result = { error: 'no-speech' }, partly = '', letGo;
