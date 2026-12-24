@@ -19,16 +19,14 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] Eating out and food delivered, for any meal (24 December)
 - [x] Converted to React; same screens and behaviour (24 December)
 - [x] Online at https://mayanksolan.github.io/next-meal/ with GitHub Pages; the repo is public (24 December). Every push to main that passes the tests goes live
+- [x] Google sign-in and shared family lists with Firebase, project `next-meal-94381` (24 December). Privacy rules tested with Google's emulator; the user has signed in for real. Changes to `firestore.rules` must also be pasted into the Firebase console
 
 ## Next
 
 - [ ] Test with real voices in Chrome; note dish names it mishears
 - [ ] Add last week's meals
 - [ ] Test on an Android phone in Chrome: voice, icon, offline
-- [ ] Family sharing (branch `feat/family-sharing`): built and tested with Google's Firestore emulator. Left:
-  - [x] The user creates the Firebase project: Google sign-in on, Firestore on (Mumbai, `asia-south1`), web app added, `firestore.rules` pasted in and published, `mayanksolan.github.io` and `localhost` allowed for sign-in
-  - [x] Put the project's settings in `src/firebase.js`
-  - [ ] Try real sign-in, two phones and offline, then merge into main
+- [ ] Try family sharing on two phones, and offline
 
 ## Later
 
