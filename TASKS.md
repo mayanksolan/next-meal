@@ -14,16 +14,16 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] Calendar fills the screen; tab icons line up (24 December)
 - [x] Add a dish by voice: name, kind, how often, soaking (24 December; tested with typed sentences only)
 - [x] Month tab, full lunches (saag with makke ki roti), parathas for breakfast, lunch or dinner (24 December)
-- [x] Project on GitHub, private (24 December)
+- [x] Project on GitHub (24 December)
 - [x] Breakfast suggestion on Today and in the calendar (24 December)
 - [x] Eating out and food delivered, for any meal (24 December)
 - [x] Converted to React; same screens and behaviour (24 December)
+- [x] Online at https://mayanksolan.github.io/next-meal/ with GitHub Pages; the repo is public (24 December). Every push to main that passes the tests goes live
 
 ## Next
 
 - [ ] Test with real voices in Chrome; note dish names it mishears
 - [ ] Add last week's meals
-- [ ] Put it online (needs the user's go-ahead and their own hosting sign-in)
 - [ ] Test on an Android phone in Chrome: voice, icon, offline
 - [ ] Backup, so clearing the browser does not lose the meals
 
