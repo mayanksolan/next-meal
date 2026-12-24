@@ -44,6 +44,26 @@ function scan(text, dishes) {
 }
 export const findDishes = (text, dishes) => scan(text, dishes).map((h) => h.dish);
 
+// Words around a dish that are not a dish: "with roti", "ban raha hai".
+const AROUND = new Set('were thats im ill id am be going gonna will would all also too only just both plus sir ji hum ham log ban bana banao banaya banayenge banega banegi raha rahi rahe hain ho ka ki ke ko se sabji sabzi subji subzi dish dishes dal daal roti rotis rice chawal chapati phulka salad raita dahi curd papad achar pickle masala wali wala tadka fry dry gravy bread'.split(' '));
+const FOOD = new Set('aloo aalu alu allu potato potatoes tomato tomatoes tamatar matar mutter peas paneer gobi gobhi bhindi okra palak methi baingan lauki tori turai karela kaddu mushroom beans gajar mooli arbi chana dal daal masoor moong rajma paratha parantha halwa kofta curry sabji sabzi pulao biryani khichdi kheer dosa idli sambar'.split(' '));
+const isName = (w) => !PLAIN.has(w) && !AROUND.has(w);
+// Dishes that were named but are not on the list: "tomato aloo" in "lobiya and tomato aloo".
+function newNames(text, hits) {
+  const taken = new Set(hits.flatMap((h) => Array.from({ length: h.n }, (_, k) => h.i + k))), out = [];
+  let run = [], known = false, runs = [];
+  const endRun = () => { while (run.length && !isName(run[0]) && !FOOD.has(run[0])) run.shift(); while (run.length && !isName(run.at(-1)) && !FOOD.has(run.at(-1))) run.pop(); if (run.some(isName)) runs.push(run); run = []; };
+  const endPart = () => { endRun(); for (const r of runs) if (!known || (r.length > 1 && r.some((w) => FOOD.has(w)))) out.push(r.join(' ')); runs = []; known = false; };
+  words(text).forEach((w, i) => {
+    if (['and', 'aur', 'with', 'plus'].includes(w)) endPart();
+    else if (taken.has(i)) { known = true; endRun(); }
+    else if (PLAIN.has(w)) endRun();
+    else run.push(w);
+  });
+  endPart();
+  return out;
+}
+
 const VEG = { lauki: ['lauki', 'ghiya', 'bottle gourd'], gobi: ['gobi', 'cauliflower'], 'shimla mirch': ['shimla mirch', 'capsicum'], baingan: ['baingan', 'brinjal', 'eggplant'], beans: ['beans'], paneer: ['paneer'], palak: ['palak', 'spinach'], sarson: ['sarson', 'mustard'], gajar: ['gajar', 'carrot', 'carrots'] };
 export function findVeg(text, dishes) {
   const ws = words(text).map(sound), names = new Set([...Object.keys(VEG), ...dishes.flatMap((d) => d.veg)]);
@@ -78,7 +98,10 @@ function one(text, dishes) {
   if (has(t, / (finished|over|khatam|gone|used up) /) && findVeg(text, dishes).length) return r('finished', { veg: findVeg(text, dishes) });
   if (has(t, / (leftover|leftovers|left over|bacha|bacha hua) /)) return r('leftovers');
   if (found.length && has(t, / (not|no|except|dont) /)) return r('reject', { dishes: found });
-  if (found.length) return r('make', { dishes: found, day, meal: readMeal(text) });
+  if (found.length) {
+    const more = newNames(text, hits), doing = has(t, / (making|cooking|made|cooked|bana|banaya|ban rah[aei]) /);
+    return r('make', { dishes: found, day, meal: readMeal(text), ...(more.length && { more }), ...(doing && { doing }) });
+  }
   if (has(t, / (quick|fast|easy|jaldi) /)) return r('quick');
   if (has(t, / (cook|bhaiya|didi) /) && has(t, / (tell|summary|say|batao) /)) return r('cook');
   if (has(t, / (else|another|different|other|change|aur|next) /)) return { sure, value: has(t, / (sabji|sabzi|subji|subzi|vegetable) /) ? { type: 'other', role: 'sabji' } : has(t, / (dal|daal|dahl|doll) /) ? { type: 'other', role: 'dal' } : { type: 'other' } };
@@ -86,6 +109,8 @@ function one(text, dishes) {
   if (has(t, / (due|kya|what|whats|lunch|suggest) /)) return r('due');
   const m = t.match(/ (?:make|made|making|cook) (?:some |a |the )?([a-z]+(?: [a-z]+){0,3}) $/);
   if (m && !words(m[1]).every((w) => PLAIN.has(w))) return r('newDish', { name: m[1].replace(/ (today|tomorrow|yesterday)$/, '') });
+  const named = newNames(text, [])[0];
+  if (named?.includes(' ') && named.split(' ').some((w) => FOOD.has(w))) return r('newDish', { name: named });
   if (has(t, / (yes|yeah|yep|haan|han|ha|ok|okay|sure|making this|make this|make it|sounds good|good|theek|done) /)) return r('yes');
   if (has(t, / (no|nope|nahi|nahin) /)) return r('other');
   return r('unknown');

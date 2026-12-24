@@ -1,19 +1,22 @@
 // The phone's own speaking and listening. Everything still works by touch without it.
 const Recogniser = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 export const canListen = Boolean(Recogniser);
-let active = null;
+let active = null, speaking = null;
 
 export function speak(text) {
   return new Promise((done) => {
     const synth = globalThis.speechSynthesis;
     if (!synth) return done();
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text), voices = synth.getVoices();
+    // Kept in `speaking`, because Chrome can lose one that nothing holds on to, and never say it ended.
+    const u = speaking = new SpeechSynthesisUtterance(text), voices = synth.getVoices();
     u.lang = 'en-IN'; u.rate = 0.95;
     u.voice = voices.find((v) => v.lang.replace('_', '-') === 'en-IN') ?? null;
-    // Some browsers never report the end, so do not wait for ever.
-    const limit = setTimeout(done, 2500 + text.length * 90);
-    u.onend = u.onerror = () => { clearTimeout(limit); done(); };
+    // Some phones never report the end, so also check whether it has gone quiet, and never wait for ever.
+    let started = false;
+    const end = () => { clearTimeout(limit); clearInterval(check); if (speaking === u) speaking = null; done(); };
+    const limit = setTimeout(end, 2500 + text.length * 90), check = setInterval(() => { if (synth.speaking) started = true; else if (started && !synth.pending) end(); }, 200);
+    u.onend = u.onerror = end;
     synth.speak(u);
   });
 }

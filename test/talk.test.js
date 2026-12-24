@@ -35,3 +35,14 @@ test('saving a coming day only plans it', () => {
   const s = saveDay(empty(), TOMORROW, { picks: { lunch: ['rajma'], breakfast: ['poha'] } });
   assert.deepEqual([s.days, s.pins, s.extras], [{}, { [TOMORROW]: ['rajma'] }, { [TOMORROW]: { breakfast: ['poha'] } }]); assert.ok(byId(s, 'rajma'));
 });
+test('lobiya with a new sabji is saved for today with one yes, and one undo takes back both', () => {
+  say('whats for lunch', 'today we are making lobia and tomato aloo'); assert.equal(talk.get().title, 'Lobiya and tomato aloo?');
+  say('yes'); const added = store.get().dishes.at(-1);
+  assert.deepEqual([added.name, added.role], ['Tomato aloo', 'sabji']); assert.deepEqual(store.get().days[NOW].dishes, ['lobiya', added.id]);
+  say('undo'); assert.deepEqual(store.get().days, {}); assert.equal(store.get().dishes.length, DISHES.length);
+});
+test('saying no to the new dish keeps the one that is known', () => { say('we are making lobia and tomato aloo', 'no'); assert.match(talk.get().title, /^Lobiya and /); assert.equal(store.get().dishes.length, DISHES.length); });
+test('soaking is asked about for an idea, not for what is already being made', () => {
+  assert.match(say("let's make lobia").title, /soaked/); assert.doesNotMatch(say('we are making lobia').title, /soaked/);
+});
+test('"we are making" is about today even when tomorrow is on screen', () => { say('arhar dal and gobi aloo', 'whats for lunch', 'we made lobia and gobi aloo'); assert.deepEqual(store.get().days[NOW].dishes, ['lobiya', 'gobi-aloo']); });

@@ -23,7 +23,7 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 
 ## Next
 
-- [ ] Test with real voices in Chrome; note dish names it mishears
+- [ ] Test with real voices in Chrome; note dish names it mishears (24 December, on a phone: "lobia and tomato aloo" was not picked up; fixed, to be tried again)
 - [ ] Add last week's meals
 - [ ] Test on an Android phone in Chrome: voice, icon, offline
 - [ ] Try family sharing on two phones, and offline

@@ -50,16 +50,19 @@ const PROBLEMS = {
   'not-allowed': 'The microphone is turned off for this site. Allow it in the browser settings, or use the buttons.',
   'service-not-allowed': 'This browser does not allow listening. Try Chrome, or use the buttons.',
   network: 'Listening needs the internet. The buttons still work.',
+  aborted: 'The phone stopped listening. A call or another app may be using the microphone.',
   'audio-capture': 'No microphone was found. The buttons still work.',
 };
 export async function hear() {
   if (!canListen) return;
   const id = ++turn; hush(); update({ status: 'listening', problem: '' });
-  const r = await listen();
+  let r = await listen();
+  // Phones give up after a short silence. Give people a second chance to answer.
+  if (r.error === 'no-speech' && id === turn && route() === 'talk') r = await listen();
   if (id !== turn || route() !== 'talk') return;
   if (r.heard) return answer(r.heard);
   const problem = PROBLEMS[r.error] ?? '';
-  micBlocked = Boolean(problem) && r.error !== 'network';
+  micBlocked = Boolean(problem) && !['network', 'aborted'].includes(r.error);
   update({ status: 'idle', problem });
 }
 
@@ -68,8 +71,10 @@ function propose(date, options, intro = '') {
   const x = suggest(S(), date, options), ds = [x.main, x.sabji].filter(Boolean);
   if (!ds.length) return reply('Free day', ['Nothing is planned. Say any dish to save it.']);
   const lines = ds.map((d) => `${d.name}: ${low(whyText(x.why[d.id]))}.`);
-  if (date === today() && x.main?.soak) lines.push(`${x.main.name} needs soaking the night before.`);
-  return reply(`${names(ds)}?`, lines, { spoken: `${intro}For ${when(date)}: ${names(ds)}. ${lines.join(' ')} Shall we make this?`, proposal: { date, ids: ds.map((d) => d.id) }, buttons: CHOOSE });
+  // Only what is worth hearing is read out: nobody can answer while the phone is speaking.
+  const aloud = lines.filter((_, i) => x.why[ds[i].id].last || x.why[ds[i].id].veg);
+  if (date === today() && x.main?.soak) for (const l of [lines, aloud]) l.push(`${x.main.name} needs soaking the night before.`);
+  return reply(`${names(ds)}?`, lines, { spoken: `${intro}For ${when(date)}: ${names(ds)}. ${aloud.join(' ')} Shall we make this?`, proposal: { date, ids: ds.map((d) => d.id) }, buttons: CHOOSE });
 }
 function offerBreakfast(date) {
   const gone = awayText(S(), date, 'breakfast');
@@ -81,8 +86,8 @@ function offerBreakfast(date) {
 }
 
 // ---- Saving ----
-function saved(date, ids, meal) {
-  save(commit(S(), date, ids, meal));
+function saved(date, ids, meal, s = S()) {
+  save(commit(s, date, ids, meal));
   const soak = soakTonight(S(), today()), lines = [`${date > today() ? 'Planned' : 'Saved'} for ${when(date)}${meal ? `, ${meal}` : ''}.`];
   if (soak && date === today()) lines.push(`Soak ${low(soak.name)} tonight for tomorrow.`);
   return reply(names(dishes(ids)), lines, { buttons: [DONE, UNDO], listenNext: false });
@@ -99,7 +104,7 @@ function askMeal(ids, date, how) {
   return reply(how ? HOW[how] : names(dishes(ids)), [`Is that for breakfast, lunch or dinner ${when(date)}?`], { pending: { type: 'meal', ids, date, how }, buttons: [['Breakfast', 'breakfast'], ['Lunch', 'lunch'], ['Dinner', 'dinner']] });
 }
 // Someone named a dish. Save it, or first settle the meal, the soaking or what goes with it.
-function make(ids, date, day = 0, meal = undefined) {
+function make(ids, date, day = 0, meal = undefined, doing = false) {
   if (meal === 'breakfast' || meal === 'dinner') return saved(date, ids, meal);
   const ds = dishes(ids);
   if (ds.every((d) => d.role === 'breakfast')) {
@@ -107,7 +112,7 @@ function make(ids, date, day = 0, meal = undefined) {
     return ds.some((d) => d.alsoLunch) ? askMeal(ids, date) : saved(date, ids, 'breakfast');
   }
   const x = suggest(S(), date), main = ds.find(isMain), sabji = ds.find((d) => d.role === 'sabji'), whole = main?.role === 'full';
-  if (date === today() && !lunchDone(S(), date) && main?.soak && day === 0) {
+  if (date === today() && !lunchDone(S(), date) && main?.soak && day === 0 && !doing) {
     const full = sabji || whole ? ids : [...ids, x.sabji?.id].filter(Boolean);
     return reply(`Is ${low(main.name)} soaked?`, ['It needs soaking the night before.', 'If not, I can plan it for tomorrow.'], { pending: { type: 'soak', ids: full }, buttons: [['Yes, soaked', 'yes'], ['Make it tomorrow', 'no']] });
   }
@@ -116,6 +121,15 @@ function make(ids, date, day = 0, meal = undefined) {
   if (!partner) return saved(date, ids);
   const both = [...ids, partner.id];
   return reply(`${names(dishes(both))}?`, [`I kept ${low(partner.name)} with it.`], { proposal: { date, ids: both }, buttons: [['Yes, make this', 'yes'], ['Another one', main ? 'different sabji' : 'different dal']] });
+}
+
+// Someone named a dish that is on the list together with one that is not.
+function makeWithNew(r, date, meal) {
+  const ds = dishes(r.dishes), name = cap(r.more[0]), main = ds.find(isMain), soak = !r.doing && date === today() && main?.soak;
+  const role = /\b(dal|daal)\b/i.test(name) ? 'dal' : ds.every((d) => d.role === 'breakfast') ? 'breakfast' : ds.some((d) => d.role === 'sabji') ? 'dal' : 'sabji';
+  return reply(`${names([...ds, { name }])}?`, [`${name} is new. I'll add it as a ${role}.`, ...(soak ? [`${main.name} needs soaking the night before.`] : [])], {
+    pending: { type: 'both', request: r, name, role, date, meal }, buttons: [['Yes, save both', 'yes'], [`Only ${low(ds[0].name)}`, 'no']],
+  });
 }
 
 // ---- Adding a dish, one question at a time ----
@@ -173,11 +187,16 @@ function addAnswer(heard) {
   if (talk.get().add.role !== 'dal') know({ saturday: false, soak: undefined });
   return askNext();
 }
-function finishAdd() {
-  const { date, veg, ...a } = talk.get().add, own = traits(a.name), old = sameName(a.name, S().dishes), id = old?.id ?? 'own-' + Date.now().toString(36);
+// The list with a new dish on it, or with one that had been removed back again.
+function withDish(s, a, veg = []) {
+  const own = traits(a.name), old = sameName(a.name, s.dishes), id = old?.id ?? 'own-' + Date.now().toString(36);
   const added = { id, aka: [], ...a, hidden: false, veg: [...new Set([...own.veg, ...veg])], like: own.like };
+  return [{ ...s, dishes: old ? s.dishes.map((d) => (d.id === id ? { ...d, ...added, aka: d.aka } : d)) : [...s.dishes, added] }, id];
+}
+function finishAdd() {
+  const { date, veg, ...a } = talk.get().add, [s, id] = withDish(S(), a, veg);
   update({ add: null });
-  save({ ...S(), dishes: old ? S().dishes.map((d) => (d.id === id ? { ...d, ...added, aka: d.aka } : d)) : [...S().dishes, added], veg: [...S().veg, ...veg.map((name) => ({ name, date: today() }))] });
+  save({ ...s, veg: [...s.veg, ...veg.map((name) => ({ name, date: today() }))] });
   if (date) return make([id], date);
   return reply(a.name, ['Added to your dishes.'], { listenNext: false, buttons: [['Done', 'dishes'], ['Add another', 'add another dish'], UNDO] });
 }
@@ -186,6 +205,11 @@ function finishAdd() {
 function answerPending(p, r, heard, date) {
   const now = today();
   if (p.type === 'soak' && ['yes', 'other', 'reject'].includes(r.type)) return saved(r.type === 'yes' ? now : addDays(now, 1), p.ids);
+  if (p.type === 'both' && r.type === 'yes') {
+    const [s, id] = withDish(S(), { name: p.name, role: p.role, every: 14 });
+    return saved(p.date, [...p.request.dishes, id], p.meal, s);
+  }
+  if (p.type === 'both' && ['other', 'reject'].includes(r.type)) return make(p.request.dishes, p.date, p.request.day, p.meal, true);
   if (p.type === 'veg' && !['stop', 'undo', 'other', 'away'].includes(r.type)) {
     if (r.type !== 'make') return startAdd({ name: readName((r.name ?? heard[0]).replace(/^(we (usually )?make|just) /i, '')).name, role: 'sabji', veg: [p.name], date });
     const s = S();
@@ -204,7 +228,11 @@ function answerPending(p, r, heard, date) {
 // Each gets the request, and `at`: today, the day being talked about, and what was proposed.
 const requests = {
   yes: (r, { date, proposal: p }) => (p ? saved(p.date, p.ids, p.breakfast ? 'breakfast' : 'lunch') : propose(date)),
-  make: (r, { now, date, proposal: p }) => make(r.dishes, r.day ? addDays(now, r.day) : p ? date : now, r.day, r.meal ?? (p?.breakfast ? 'breakfast' : undefined)),
+  make(r, { now, date, proposal: p }) {
+    // "We are making" and "we made" are about today, whichever day is on screen.
+    const on = r.day ? addDays(now, r.day) : p && !r.doing ? date : now, meal = r.meal ?? (p?.breakfast && on === date ? 'breakfast' : undefined);
+    return r.more ? makeWithNew(r, on, meal) : make(r.dishes, on, r.day, meal, r.doing);
+  },
   other(r, { date, proposal: p }) {
     if (p?.breakfast) { store.set(skipBreakfast(S(), date, p.ids[0])); return offerBreakfast(date); }
     const x = suggest(S(), date), ids = [x.main, x.sabji].filter((d) => d && (!r.role || (r.role === 'sabji') === (d.role === 'sabji'))).map((d) => d.id);

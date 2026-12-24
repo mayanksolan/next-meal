@@ -40,3 +40,9 @@ test('uses the second guess when the first makes no sense', () => assert.equal(u
 test('an exact later guess beats a fuzzy first one', () => assert.equal(u("let's make holi", "let's make chole").dishes[0], 'chole'));
 test('unknown stays unknown', () => assert.equal(u('blue sky over there').type, 'unknown'));
 test('a new dish name is offered for adding', () => assert.deepEqual(u("let's make malai kofta"), { type: 'newDish', name: 'malai kofta' }));
+test('a dish that is not on the list is noticed next to one that is', () => {
+  for (const t of ['today we are making lobia and tomato aloo', 'lobia with tomato aloo', 'lobiya aur tomato aloo', "we're making lobia tomato aloo today", 'aaj lobia aur tomato aloo ban raha hai', 'tomato aloo and lobia']) { const r = u(t); assert.deepEqual([r.type, r.dishes, r.more], ['make', ['lobiya'], ['tomato aloo']], t); }
+  assert.deepEqual(u('we are making gobi aloo and bhindi').more, ['bhindi']);
+});
+test('words around a dish are not new dishes', () => { for (const t of ['we are making lobia today', 'lobia and rice', 'arhar dal with roti please', 'gobi aloo ki sabji', "let's make lobia masala", 'aaj lobia ban raha hai', 'we made rajma chawal yesterday', 'make chole and thats all', "I'm making poha for breakfast", 'arhar dal and gobi aloo for lunch today']) assert.equal(u(t).more, undefined, t); });
+test('a new dish named on its own', () => { assert.deepEqual(u('tomato aloo'), { type: 'newDish', name: 'tomato aloo' }); assert.deepEqual(u('today we are making tomato aloo'), { type: 'newDish', name: 'tomato aloo' }); });
