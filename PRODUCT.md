@@ -24,7 +24,7 @@ It works only from this family's own dishes and what they actually cooked. It is
 
 ## Operating Context
 
-- Opened by tapping the home screen icon. One tap on the microphone starts the conversation: it says what is due, then listens.
+- Opened by tapping the home screen icon. One tap on the microphone starts listening at once; the suggestion is shown, not read out (the user's choice, 24 December). Answers after that are spoken.
 - A website cannot speak before the first tap. Opening it with "Hey Google" is not promised.
 - Voice needs the microphone permission (asked once) and, in Chrome, normally an internet connection. Without either, everything still works by touch.
 - Lunch is one dal and one sabji, Monday to Saturday, including on lauki chana dal days. A dish marked "Full lunch", such as saag with makke ki roti, comes on its own. Dinner is leftovers or something special.

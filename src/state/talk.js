@@ -26,7 +26,8 @@ const quiet = () => { turn++; hush(); };
 export const micWorks = () => canListen && !micBlocked;
 export function start() {
   talk.set(EMPTY); go('talk');
-  propose(focusDay(S(), today()), {}, 'Aaj kya banega? ');
+  // The suggestion is there to read. Whoever tapped the mic wants to speak, so listen at once.
+  propose(focusDay(S(), today()), { silent: true });
 }
 export function startAdding() { talk.set(null); startAdd(); }
 export function leave() { quiet(); }
@@ -38,10 +39,10 @@ export function stopToType() { const known = talk.get()?.add ?? {}; quiet(); go(
 // ---- Speaking and listening ----
 const DONE = ['Done', 'stop'], UNDO = ['Undo', 'undo'], CHOOSE = [['Yes, make this', 'yes'], ['Another one', 'something else']];
 
-async function reply(title, lines, { buttons = [], spoken, proposal = null, pending = null, listenNext = true } = {}) {
+async function reply(title, lines, { buttons = [], spoken, proposal = null, pending = null, listenNext = true, silent = false } = {}) {
   const id = ++turn; hush();
   update({ title, lines, buttons, proposal, pending, status: canListen ? 'speaking' : 'none' });
-  await speak(spoken ?? [title, ...lines].join('. '));
+  if (!silent) await speak(spoken ?? [title, ...lines].join('. '));
   if (id !== turn) return;
   if (listenNext && micWorks()) return hear();
   if (canListen) update({ status: 'idle' });
@@ -71,14 +72,14 @@ export async function hear() {
 }
 
 // ---- Suggesting ----
-function propose(date, options, intro = '') {
+function propose(date, { silent, ...options } = {}, intro = '') {
   const x = suggest(S(), date, options), ds = [x.main, x.sabji].filter(Boolean);
-  if (!ds.length) return reply('Free day', ['Nothing is planned. Say any dish to save it.']);
+  if (!ds.length) return reply('Free day', ['Nothing is planned. Say any dish to save it.'], { silent });
   const lines = ds.map((d) => `${d.name}: ${low(whyText(x.why[d.id]))}.`);
   // Only what is worth hearing is read out: nobody can answer while the phone is speaking.
   const aloud = lines.filter((_, i) => x.why[ds[i].id].last || x.why[ds[i].id].veg);
   if (date === today() && x.main?.soak) for (const l of [lines, aloud]) l.push(`${x.main.name} needs soaking the night before.`);
-  return reply(`${names(ds)}?`, lines, { spoken: `${intro}For ${when(date)}: ${names(ds)}. ${aloud.join(' ')} Shall we make this?`, proposal: { date, ids: ds.map((d) => d.id) }, buttons: CHOOSE });
+  return reply(`${names(ds)}?`, lines, { spoken: `${intro}For ${when(date)}: ${names(ds)}. ${aloud.join(' ')} Shall we make this?`, silent, proposal: { date, ids: ds.map((d) => d.id) }, buttons: CHOOSE });
 }
 function offerBreakfast(date) {
   const gone = awayText(S(), date, 'breakfast');
