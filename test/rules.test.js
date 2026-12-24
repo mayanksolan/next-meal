@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DISHES, SETTINGS } from '../public/js/dishes.js';
 import { migrate } from '../public/js/store.js';
-import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, breakfasts } from '../public/js/rules.js';
+import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, breakfasts, awayOn, setAway, clearAway, nextCookDay } from '../public/js/rules.js';
 
 const state = (log = {}, more = {}) => ({ dishes: structuredClone(DISHES), settings: SETTINGS, days: log, pins: {}, skips: {}, veg: [], ...more });
 const on = (...ids) => ({ dishes: ids });
@@ -64,6 +64,28 @@ test('the calendar starts with the same breakfast as the suggestion and does not
 test('the calendar shows saved and planned breakfasts as they are', () => {
   const next = addDays(WED, 1), f = breakfasts(state({ [WED]: on('poha', 'arhar') }, { extras: { [next]: { breakfast: ['gobi-paratha'] } } }), WED, 2);
   assert.deepEqual(f.map((x) => x.dishes.map((d) => d.id)), [['poha'], ['gobi-paratha']]);
+});
+test('eating out for breakfast leaves lunch alone and shows in the calendar', () => {
+  const s = setAway(logMeal(state(), WED, ['poha', 'arhar']), WED, 'breakfast', 'out');
+  assert.deepEqual(s.days[WED].dishes, ['arhar']); assert.equal(lunchDone(s, WED), true); assert.equal(lastMade(s, 'poha', SAT), null);
+  const f = breakfasts(s, WED, 2); assert.equal(f[0].away, 'out'); assert.equal(f[0].dishes.length, 0); assert.equal(f[1].dishes.length, 1);
+  assert.equal(lunchDone(setAway(state(), WED, 'breakfast', 'order'), WED), false);
+});
+test('lunch delivered keeps the dishes due and needs no suggestion', () => {
+  const next = addDays(WED, 1), due = suggest(state(), WED).main.id, s = setAway(state(), WED, 'lunch', 'order');
+  assert.equal(suggest(s, WED).main, null); assert.equal(focusDay(s, WED), next); assert.equal(suggest(s, next).main.id, due); assert.equal(forecast(s, WED, 2)[0].done, true);
+});
+test('a day already planned as eating out is passed over, with nothing to soak', () => {
+  const sat = setAway(state(), SAT, 'lunch', 'out'); assert.equal(soakTonight(sat, addDays(SAT, -1)), null); assert.notEqual(nextCookDay(sat, addDays(SAT, -1)), SAT);
+});
+test('saving a dish replaces eating out for that meal only', () => {
+  let s = setAway(setAway(state(), WED, 'breakfast', 'out'), WED, 'dinner', 'order'); s = logMeal(s, WED, ['poha']);
+  assert.equal(awayOn(s, WED, 'breakfast'), null); assert.equal(awayOn(s, WED, 'dinner'), 'order'); assert.deepEqual(clearAway(s, WED, 'dinner').away, {});
+});
+test('eating out clears the plan and the leftovers of that meal', () => {
+  const s = setAway(state({}, { pins: { [WED]: ['rajma'] }, extras: { [WED]: { breakfast: ['poha'], dinner: ['rajma'] } } }), WED, 'lunch', 'out');
+  assert.deepEqual(s.pins, {}); assert.deepEqual(setAway(s, WED, 'breakfast', 'out').extras, { [WED]: { dinner: ['rajma'] } });
+  assert.deepEqual(setAway(logMeal(state(), WED, [], true), WED, 'lunch', 'out').days, {});
 });
 test('swapping breakfast moves on and leaves lunch alone', () => {
   const s = state(), b = breakfast(s, WED).id, t = { ...s, skips: { [WED]: [b] } };

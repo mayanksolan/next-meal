@@ -40,6 +40,7 @@ Rules decide what is suggested, never what may be logged. Any dish can be logged
 - Saturday turn: rajma, chole, kaale chane, dal makhani, kadhi. Longest ago first. Suggested only on Saturdays; making one on a weekday moves it to the back.
 - Similar dishes are not suggested on consecutive days (aloo sabjis, baingan, paneer, moong/masoor).
 - Bought vegetables lift their dishes until cooked or marked finished. Faster-spoiling ones first.
+- Any meal can be marked as eaten out or food delivered, before or after it. Nothing is suggested for it, and dishes that were due stay due.
 - Leftover day: skip the lunch suggestion, keep those dishes due, offer a make-ahead breakfast.
 - After lunch is logged, talk about the next day.
 - If a dish needs soaking and was not soaked, offer it for tomorrow.

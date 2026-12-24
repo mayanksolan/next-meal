@@ -14,7 +14,9 @@ export const dishesOn = (s, date) => (s.days[date]?.dishes ?? []).map((id) => by
 const usualMeal = (d) => (LUNCH.includes(d.role) ? 'lunch' : d.role);
 // A day's `at` records dishes eaten at a meal other than their usual one.
 export const mealOf = (s, date, d) => s.days[date]?.at?.[d.id] ?? usualMeal(d);
-export const lunchDone = (s, date) => Boolean(s.days[date]?.leftovers) || dishesOn(s, date).some((d) => mealOf(s, date, d) === 'lunch');
+// Meals not cooked at home: `away[date][meal]` is 'out' (ate out) or 'order' (food delivered).
+export const awayOn = (s, date, meal) => s.away?.[date]?.[meal] ?? null;
+export const lunchDone = (s, date) => Boolean(s.days[date]?.leftovers || awayOn(s, date, 'lunch')) || dishesOn(s, date).some((d) => mealOf(s, date, d) === 'lunch');
 // Needs no sabji with it: a full lunch, or a breakfast dish someone chose for lunch.
 export const standsAlone = (d) => d.role === 'full' || d.role === 'breakfast';
 export const isCookDay = (s, date) => s.settings.cookDays.includes(weekday(date));
@@ -70,7 +72,7 @@ const reason = (s, d, date) => { const last = lastMade(s, d.id, date); return { 
 
 export function suggest(s, date, { quick = false } = {}) {
   const out = { date, main: null, sabji: null, why: {}, free: !isCookDay(s, date), leftovers: Boolean(s.days[date]?.leftovers) };
-  if (out.leftovers) return out;
+  if (out.leftovers || awayOn(s, date, 'lunch')) return out;
   const skip = s.skips[date] ?? [], pinned = (s.pins[date] ?? []).map((id) => byId(s, id)).filter(Boolean);
   if (out.free && !pinned.length) return out;
   const near = new Set([-1, 1].flatMap((n) => [...dishesOn(s, addDays(date, n)), ...(s.pins[addDays(date, n)] ?? []).map((id) => byId(s, id)).filter(Boolean)]).flatMap((d) => d.like));
@@ -87,7 +89,7 @@ export function forecast(s, from, count) {
   let sim = { ...s, days: { ...s.days } };
   return Array.from({ length: count }, (_, i) => {
     const date = addDays(from, i);
-    if (lunchDone(sim, date)) return { date, done: true, leftovers: Boolean(sim.days[date].leftovers), dishes: dishesOn(sim, date) };
+    if (lunchDone(sim, date)) return { date, done: true, leftovers: Boolean(sim.days[date]?.leftovers), dishes: dishesOn(sim, date) };
     const x = suggest(sim, date), ids = [x.main, x.sabji].filter(Boolean).map((d) => d.id);
     if (ids.length) sim = logMeal(sim, date, ids, false, 'lunch');
     return x;
@@ -109,6 +111,7 @@ export function breakfasts(s, from, count) {
   return Array.from({ length: count }, (_, i) => {
     const date = addDays(from, i), saved = dishesOn(sim, date).filter((d) => mealOf(sim, date, d) === 'breakfast');
     if (saved.length) return { date, dishes: saved };
+    if (awayOn(sim, date, 'breakfast')) return { date, dishes: [], away: awayOn(sim, date, 'breakfast') };
     const b = breakfast(sim, date);
     if (b) sim = logMeal(sim, date, [b.id], false, 'breakfast');
     return { date, dishes: b ? [b] : [] };
@@ -119,7 +122,7 @@ export function breakfasts(s, from, count) {
 export const breakfastDay = (s, today, hour) => (hour >= 12 || lunchDone(s, today) ? addDays(today, 1) : today);
 
 export function nextCookDay(s, date) {
-  for (let i = 1; i <= 7; i++) if (isCookDay(s, addDays(date, i))) return addDays(date, i);
+  for (let i = 1; i <= 7; i++) if (isCookDay(s, addDays(date, i)) && !awayOn(s, addDays(date, i), 'lunch')) return addDays(date, i);
   return addDays(date, 1);
 }
 export const focusDay = (s, today) => (isCookDay(s, today) && !lunchDone(s, today) ? today : nextCookDay(s, today));
@@ -127,6 +130,22 @@ export const focusDay = (s, today) => (isCookDay(s, today) && !lunchDone(s, toda
 export function soakTonight(s, today) {
   const next = forecast(s, today, 2)[1];
   return next?.main?.soak ? next.main : null;
+}
+
+const drop = (o, k) => { const { [k]: _, ...rest } = o ?? {}; return rest; };
+const put = (o, k, v) => (Object.keys(v).length ? { ...o, [k]: v } : drop(o, k));
+export const clearAway = (s, date, meal) => (awayOn(s, date, meal) ? { ...s, away: put(s.away, date, drop(s.away[date], meal)) } : s);
+
+// Marks a meal as eaten out or delivered. Its dishes are taken off, so they stay due.
+export function setAway(s, date, meal, how) {
+  const next = { ...s, away: { ...s.away, [date]: { ...s.away?.[date], [meal]: how } }, extras: put(s.extras, date, drop(s.extras?.[date], meal)) };
+  if (meal === 'lunch') next.pins = drop(s.pins, date);
+  const day = s.days[date];
+  if (day) {
+    const kept = dishesOn(s, date).filter((d) => mealOf(s, date, d) !== meal).map((d) => d.id), at = Object.fromEntries(Object.entries(day.at ?? {}).filter(([id]) => kept.includes(id))), left = day.leftovers && meal !== 'lunch';
+    next.days = kept.length || left ? { ...s.days, [date]: { dishes: kept, ...(Object.keys(at).length ? { at } : {}), ...(left ? { leftovers: true } : {}) } } : drop(s.days, date);
+  }
+  return next;
 }
 
 // Replaces dishes of the same meal on that day, keeps the rest, and uses up bought vegetables.
@@ -140,5 +159,5 @@ export function logMeal(s, date, ids, leftovers = false, as = null) {
   if (Object.keys(at).length) day.at = at;
   if (leftovers || (s.days[date]?.leftovers && !replaced.has('lunch'))) day.leftovers = true;
   const veg = s.veg.filter((v) => date < v.date || !added.some((d) => d.veg.includes(v.name)));
-  return { ...s, days: { ...s.days, [date]: day }, veg };
+  return { ...[...replaced].reduce((a, m) => clearAway(a, date, m), s), days: { ...s.days, [date]: day }, veg };
 }

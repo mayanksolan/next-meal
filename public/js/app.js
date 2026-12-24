@@ -1,5 +1,5 @@
 import * as store from './store.js';
-import { suggest, forecast, breakfast, focusDay, addDays, daysBetween, weekday, lastMade, logMeal, soakTonight, dishesOn, lunchDone, isCookDay, isMain, byId, mealOf, standsAlone, breakfastDay, breakfasts } from './rules.js';
+import { suggest, forecast, breakfast, focusDay, addDays, daysBetween, weekday, lastMade, logMeal, soakTonight, dishesOn, lunchDone, isCookDay, isMain, byId, mealOf, standsAlone, breakfastDay, breakfasts, awayOn, setAway, clearAway } from './rules.js';
 import { understand, readMeal } from './understand.js';
 import { readName, readKind, readOften, readYesNo, traits, sameName } from './adddish.js';
 import { speak, listen, hush, canListen } from './voice.js';
@@ -42,22 +42,29 @@ function lunchBlock(date) {
   const x = suggest(S(), date), ds = [x.main, x.sabji].filter(Boolean), isToday = date === today();
   if (!ds.length) return `<p class="note">No dishes to suggest. Add some on the Dishes screen.</p>`;
   const soak = isToday && x.main?.soak ? `<p class="note">${esc(x.main.name)} needs soaking the night before.</p>` : '';
-  return ds.map((d) => dishRow(d, x.why[d.id], date)).join('') + soak + `<div class="pair"><button class="btn" data-do="accept" data-date="${date}">${isToday ? "We're making this" : `Plan this for ${when(date)}`}</button>${micBtn}</div>`;
+  return ds.map((d) => dishRow(d, x.why[d.id], date)).join('') + soak + `<div class="pair"><button class="btn" data-do="accept" data-date="${date}">${isToday ? "We're making this" : `Plan this for ${when(date)}`}</button>${micBtn}</div>${notCooking(date, 'lunch')}`;
 }
+const HOW = { out: 'Eating out', order: 'Food delivered' };
+const awayText = (date, meal) => { const how = awayOn(S(), date, meal); return how === 'out' && date < today() ? 'Ate out' : HOW[how] ?? ''; };
+const notCooking = (date, meal) => `<button class="link" data-do="notcook" data-date="${date}" data-meal="${meal}">Not cooking ${meal}?</button>`;
+// Something quick for the cook to make ahead, unless that breakfast is not eaten at home.
+const aheadFor = (date) => (awayOn(S(), date, 'breakfast') ? null : breakfast(S(), date, true));
 const bfDay = () => breakfastDay(S(), today(), new Date().getHours());
 // Breakfast names by day: saved ones before today, suggestions from the day Today is talking about.
 function bfNames(from, end) {
   const saved = (d) => dishesOn(S(), d).filter((x) => mealOf(S(), d, x) === 'breakfast'), start = bfDay(), map = new Map();
-  for (let d = from; d <= end && d < start; d = addDays(d, 1)) map.set(d, saved(d).map((x) => x.name));
-  if (end >= start) for (const x of breakfasts(S(), start, daysBetween(start, end) + 1)) map.set(x.date, x.dishes.map((q) => q.name));
+  for (let d = from; d <= end && d < start; d = addDays(d, 1)) map.set(d, [...saved(d).map((x) => x.name), awayText(d, 'breakfast')].filter(Boolean));
+  if (end >= start) for (const x of breakfasts(S(), start, daysBetween(start, end) + 1)) map.set(x.date, x.away ? [awayText(x.date, 'breakfast')] : x.dishes.map((q) => q.name));
   return map;
 }
 function breakfastBlock() {
-  const date = bfDay(), saved = dishesOn(S(), date).filter((d) => mealOf(S(), date, d) === 'breakfast'), planned = S().extras[date]?.breakfast?.length, b = saved[0] ?? breakfast(S(), date);
+  const date = bfDay(), gone = awayText(date, 'breakfast');
+  if (gone) return `<section class="bf" aria-label="Breakfast"><div><h3>Breakfast ${when(date)}</h3><b>${gone}</b><p>Nothing to cook</p></div><button class="link" data-do="cookit" data-date="${date}" data-meal="breakfast">Cook instead</button></section>`;
+  const saved = dishesOn(S(), date).filter((d) => mealOf(S(), date, d) === 'breakfast'), planned = S().extras[date]?.breakfast?.length, b = saved[0] ?? breakfast(S(), date);
   if (!b) return '';
   const last = lastMade(S(), b.id, date), done = saved.length || planned, name = esc(b.name);
   const note = saved.length ? 'Saved' : planned ? 'Planned' : last ? `Last made ${ago(daysBetween(last, date))}` : 'Not saved in the app yet';
-  return `<section class="bf" aria-label="Breakfast"><div><h3>Breakfast ${when(date)}</h3><b>${saved.length ? esc(names(saved)) : name}</b><p>${note}</p></div>${done ? '' : `<button class="round fill" data-do="bfyes" data-id="${b.id}" data-date="${date}" aria-label="Choose ${name} for breakfast ${when(date)}">${ic('check')}</button>`}${saved.length ? `<button class="link" data-do="edit" data-date="${date}">Change</button>` : `<button class="round" data-do="bfskip" data-id="${b.id}" data-date="${date}" aria-label="Change breakfast, ${name}">${ic('swap')}</button>`}</section>`;
+  return `<section class="bf" aria-label="Breakfast"><div><h3>Breakfast ${when(date)}</h3><b>${saved.length ? esc(names(saved)) : name}</b><p>${note}</p></div>${done ? '' : `<button class="round fill" data-do="bfyes" data-id="${b.id}" data-date="${date}" aria-label="Choose ${name} for breakfast ${when(date)}">${ic('check')}</button>`}${saved.length ? `<button class="link" data-do="edit" data-date="${date}">Change</button>` : `<button class="round" data-do="bfskip" data-id="${b.id}" data-date="${date}" aria-label="Change breakfast, ${name}">${ic('swap')}</button>`}${saved.length ? '' : notCooking(date, 'breakfast')}</section>`;
 }
 function cells(from, n, month) {
   const now = today(), end = addDays(from, n - 1), plan = end >= now ? new Map(forecast(S(), now, daysBetween(now, end) + 1).map((x) => [x.date, x])) : new Map(), early = bfNames(from, end);
@@ -65,6 +72,8 @@ function cells(from, n, month) {
     const d = addDays(from, i), logged = dishesOn(S(), d).filter((x) => mealOf(S(), d, x) !== 'breakfast'), p = plan.get(d);
     const names = logged.length ? logged.map((x) => x.name) : p && !p.done ? [p.main, p.sabji].filter(Boolean).map((x) => x.name) : [];
     if (S().days[d]?.leftovers) names.push('Leftovers');
+    if (awayOn(S(), d, 'lunch')) names.unshift(awayText(d, 'lunch'));
+    if (awayOn(S(), d, 'dinner')) names.push(`Dinner: ${low(awayText(d, 'dinner'))}`);
     const bf = early.get(d) ?? [];
     const c = d === now ? 'now' : d > now && names.length ? 'plan' : weekday(d) === 0 ? 'sun' : month && monthName(d) !== month ? 'out' : '';
     return `<button class="cell ${c}" data-do="openweek" data-date="${d}" aria-label="Week of ${nice(d)}. ${esc(names.join(', '))}${bf.length ? `. Breakfast: ${esc(bf.join(', '))}` : ''}"><b>${dayNum(d)}</b>${names.map((x) => `<span>${esc(low(x))}</span>`).join('')}${bf.length ? `<span class="early">${bf.map((x) => esc(low(x))).join(', ')}</span>` : ''}</button>`;
@@ -74,7 +83,7 @@ function cells(from, n, month) {
 const screens = {
   today() {
     const now = today(), f = focusDay(S(), now), done = lunchDone(S(), now), ds = dishesOn(S(), now), soak = soakTonight(S(), now);
-    const status = done ? `<p class="note"><b>Today:</b> ${esc(S().days[now].leftovers ? 'leftovers' : names(ds))}. <button class="link" data-do="edit" data-date="${now}">Change</button></p>` : !isCookDay(S(), now) ? '<p class="note">Today is a free day.</p>' : '';
+    const status = done ? `<p class="note"><b>Today:</b> ${esc(S().days[now]?.leftovers ? 'leftovers' : [low(awayText(now, 'lunch')), names(ds)].filter(Boolean).join(', '))}. <button class="link" data-do="edit" data-date="${now}">Change</button></p>` : !isCookDay(S(), now) ? '<p class="note">Today is a free day.</p>' : '';
     return `<header class="brand"><b>Next Meal</b><span lang="hi-Latn">Aaj kya banega?</span></header>
     <main class="pad">${holes}<div class="today"><div class="date"><b>${dayNum(f)}</b><div><strong>${DAYS[weekday(f)]}</strong><h1>Lunch for ${when(f) === DAYS[weekday(f)] ? nice(f) : when(f)}</h1></div></div>${status}${lunchBlock(f)}${soak && done ? `<p class="note"><b>Tonight:</b> soak ${esc(low(soak.name))}.</p>` : ''}</div>${breakfastBlock()}</main>
     ${Object.keys(S().days).length ? '' : `<section class="hint">Suggestions get better once the app knows what you ate lately.<button class="btn" data-do="lastweek">Add last week's meals</button></section>`}
@@ -87,14 +96,14 @@ const screens = {
       const p = plan.get(d), done = lunchDone(S(), d), ds = dishesOn(S(), d), sun = weekday(d) === 0, bf = (early.get(d) ?? []).map(low).join(', ');
       if (d === now && !done && isCookDay(S(), d)) return `<section class="now-card"><div><strong>${dayNum(d)}</strong><span>Lunch today</span></div>${lunchBlock(d)}${bf ? `<p class="note">Breakfast: ${esc(bf)}</p>` : ''}</section>`;
       let a, b = '', planned = false;
-      if (ds.length || done) {
-        const at = (m) => ds.filter((q) => mealOf(S(), d, q) === m).map((q) => q.name), left = S().days[d].leftovers, parts = [...at('lunch'), ...(left ? ['Leftovers'] : []), ...at('sweet')], tag = (t, l) => (l.length ? `${t}: ${l.map(low).join(', ')}` : '');
-        a = parts.shift() ?? 'No lunch saved'; b = [parts.join(', '), tag('Breakfast', at('breakfast')), tag('Dinner', at('dinner'))].filter(Boolean).join('. ') || (ds[0]?.role === 'full' ? 'Full lunch' : '');
+      if (ds.length || done || (d <= now && S().away[d])) {
+        const at = (m) => [...ds.filter((q) => mealOf(S(), d, q) === m).map((q) => q.name), awayText(d, m)].filter(Boolean), left = S().days[d]?.leftovers, parts = [...at('lunch'), ...(left ? ['Leftovers'] : []), ...at('sweet')], tag = (t, l) => (l.length ? `${t}: ${l.map(low).join(', ')}` : '');
+        a = parts.shift() ?? 'No lunch saved'; b = [parts.join(', '), tag('Breakfast', d > now ? (early.get(d) ?? []) : at('breakfast')), tag('Dinner', at('dinner'))].filter(Boolean).join('. ') || (ds[0]?.role === 'full' ? 'Full lunch' : '');
       }
-      else if (p?.main) { planned = true; a = p.main.name; b = p.sabji?.name ?? 'Full lunch'; const nx = plan.get(addDays(d, 1)); if (nx?.main?.soak) b += `. Soak ${low(nx.main.name)}`; if (bf) b += `. Breakfast: ${bf}`; const eve = S().extras[d]?.dinner; if (eve?.length) b += `. Dinner: ${eve.map((i) => low(byId(S(), i).name)).join(', ')}`; }
-      else if (!isCookDay(S(), d)) { a = 'Free day'; b = d < now ? 'Nothing saved' : `Leftovers, or anything${bf ? `. Breakfast: ${bf}` : ''}`; }
+      else if (p?.main) { planned = true; a = p.main.name; b = p.sabji?.name ?? 'Full lunch'; const nx = plan.get(addDays(d, 1)); if (nx?.main?.soak) b += `. Soak ${low(nx.main.name)}`; if (bf) b += `. Breakfast: ${bf}`; const eve = S().extras[d]?.dinner; if (eve?.length) b += `. Dinner: ${eve.map((i) => low(byId(S(), i).name)).join(', ')}`; if (awayOn(S(), d, 'dinner')) b += `. Dinner: ${low(awayText(d, 'dinner'))}`; }
+      else if (!isCookDay(S(), d)) { a = 'Free day'; b = d < now ? 'Nothing saved' : `Leftovers, or anything${bf ? `. Breakfast: ${bf}` : ''}${awayOn(S(), d, 'dinner') ? `. Dinner: ${low(awayText(d, 'dinner'))}` : ''}`; }
       else { a = 'Nothing saved'; b = 'Tap to add'; }
-      return `<div class="day ${planned ? 'plan' : ''}"><button data-do="edit" data-date="${d}"><span class="num ${sun ? 'sun' : ''}"><b>${dayNum(d)}</b>${DAYS[weekday(d)].slice(0, 3)}</span><span class="what"><b>${esc(a)}</b>${esc(b)}</span></button>${planned ? `<button class="round" data-do="skip" data-id="${p.main.id}" data-date="${d}" aria-label="Change ${esc(p.main.name)}">${ic('swap')}</button>` : ds.length || done ? `<span style="color:var(--main)">${ic('check')}</span>` : ''}</div>`;
+      return `<div class="day ${planned ? 'plan' : ''}"><button data-do="edit" data-date="${d}"><span class="num ${sun ? 'sun' : ''}"><b>${dayNum(d)}</b>${DAYS[weekday(d)].slice(0, 3)}</span><span class="what"><b>${esc(a)}</b>${esc(b)}</span></button>${planned ? `<button class="round" data-do="skip" data-id="${p.main.id}" data-date="${d}" aria-label="Change ${esc(p.main.name)}">${ic('swap')}</button>` : d <= now && (ds.length || done || S().away[d]) ? `<span style="color:var(--main)">${ic('check')}</span>` : ''}</div>`;
     };
     return `<header class="head"><button class="round white" data-do="week" data-n="-1" aria-label="Week before">${ic('back')}</button><div><h1>${title}</h1><p>${nice(from)} to ${nice(end)}</p></div><button class="round white" data-do="week" data-n="1" aria-label="Week after"${ui.week >= 8 ? ' disabled style="opacity:.4"' : ''}>${ic('next')}</button></header><button class="tomonth" data-do="openmonth" data-date="${from}">${ic('cal')}See the full month</button><main class="sheet">${Array.from({ length: 7 }, (_, i) => row(addDays(from, i))).join('')}</main>${tabs('week')}`;
   },
@@ -117,7 +126,7 @@ const screens = {
   talk() {
     const t = ui.talk, st = { speaking: ['Speaking', 'Tap the mic to answer now'], listening: ['Listening', t.add ? 'Say it, or use the buttons' : 'Answer, or ask for something else'], idle: ['Tap to talk', 'Or use the buttons'], none: ['Use the buttons', 'This browser cannot listen. Try Chrome.'] }[t.status];
     const chip = (x) => `<button class="chip" data-do="say" data-text="${esc(x)}">${esc(x)}</button>`;
-    return `<header class="said"><button class="round bare white" data-do="home" aria-label="Back to today">${ic('back')}</button><span>${t.said ? `You said &ldquo;${esc(t.said)}&rdquo;` : ''}</span></header><main class="pad">${holes}<div class="answer" aria-live="polite"><h1>${esc(t.title)}</h1>${t.lines.map((l) => `<p>${esc(l)}</p>`).join('')}${t.buttons.length ? `<div class="pair wrap">${t.buttons.map((b, i) => `<button class="btn ${i || t.buttons.length > 3 ? 'line' : ''}" data-do="say" data-text="${esc(b[1])}">${esc(b[0])}</button>`).join('')}</div>` : ''}</div></main><section class="voice ${t.status}"><div><button class="round mic" data-do="mic" aria-label="Talk">${ic('mic')}</button><div><strong>${st[0]}</strong>${t.status === 'idle' && t.problem ? t.problem : st[1]}</div></div><div class="chips">${t.add ? `${t.add.name ? chip('Change name') : ''}<button class="chip" data-do="typedish">Type instead</button>${chip('Cancel')}` : ['Something quick', 'Different sabji', 'Different dal', 'Leftovers today', 'Tell the cook'].map(chip).join('')}</div></section>`;
+    return `<header class="said"><button class="round bare white" data-do="home" aria-label="Back to today">${ic('back')}</button><span>${t.said ? `You said &ldquo;${esc(t.said)}&rdquo;` : ''}</span></header><main class="pad">${holes}<div class="answer" aria-live="polite"><h1>${esc(t.title)}</h1>${t.lines.map((l) => `<p>${esc(l)}</p>`).join('')}${t.buttons.length ? `<div class="pair wrap">${t.buttons.map((b, i) => `<button class="btn ${i || t.buttons.length > 3 ? 'line' : ''}" data-do="say" data-text="${esc(b[1])}">${esc(b[0])}</button>`).join('')}</div>` : ''}</div></main><section class="voice ${t.status}"><div><button class="round mic" data-do="mic" aria-label="Talk">${ic('mic')}</button><div><strong>${st[0]}</strong>${t.status === 'idle' && t.problem ? t.problem : st[1]}</div></div><div class="chips">${t.add ? `${t.add.name ? chip('Change name') : ''}<button class="chip" data-do="typedish">Type instead</button>${chip('Cancel')}` : ['Something quick', 'Different sabji', 'Different dal', 'Leftovers today', 'Eating out', 'Ordering in', 'Tell the cook'].map(chip).join('')}</div></section>`;
   },
 };
 
@@ -136,7 +145,7 @@ function skip(date, ids) {
 }
 function skipBreakfast(date, id) { const s = skip(date, [id]); return { ...s, extras: { ...s.extras, [date]: without(s.extras[date] ?? {}, 'breakfast') } }; }
 // Lunch plans live in `pins`; planned breakfasts and dinners in `extras`.
-const plan = (date, ids, meal) => (meal === 'breakfast' || meal === 'dinner' ? { ...S(), extras: { ...S().extras, [date]: { ...S().extras[date], [meal]: ids } } } : { ...S(), pins: { ...S().pins, [date]: ids } });
+const plan = (date, ids, meal) => { const s = clearAway(S(), date, meal ?? 'lunch'); return meal === 'breakfast' || meal === 'dinner' ? { ...s, extras: { ...s.extras, [date]: { ...s.extras[date], [meal]: ids } } } : { ...s, pins: { ...s.pins, [date]: ids } }; };
 function commit(date, ids, meal) {
   if (date > today()) return plan(date, ids, meal);
   const next = logMeal(S(), date, ids, false, meal ?? null);
@@ -174,6 +183,11 @@ function saved(date, ids, meal) {
   const soak = soakTonight(S(), today()), lines = [`${date > today() ? 'Planned' : 'Saved'} for ${when(date)}${meal ? `, ${meal}` : ''}.`];
   if (soak && date === today()) lines.push(`Soak ${low(soak.name)} tonight for tomorrow.`);
   return reply(names(ids.map((i) => byId(S(), i))), lines, { buttons: [['Done', 'stop'], ['Undo', 'undo']], listenNext: false });
+}
+function savedAway(date, meal, how) {
+  save(setAway(S(), date, meal, how));
+  const soak = date === today() && meal === 'lunch' ? soakTonight(S(), today()) : null;
+  return reply(HOW[how], [`${date > today() ? 'Planned' : 'Saved'} for ${when(date)}, ${meal}.`, ...(meal === 'lunch' ? ['Dishes that were due stay due.'] : []), ...(soak ? [`Soak ${low(soak.name)} tonight for tomorrow.`] : [])], { buttons: [['Done', 'stop'], ['Undo', 'undo']], listenNext: false });
 }
 // Adding a dish asks one thing at a time. `add` holds what is known so far.
 const OFTEN = { 7: 'every week', 14: 'every 2 weeks', 21: 'every 3 weeks', 35: 'about once a month' }, KIND = { dal: 'Dal', sabji: 'Sabji', full: 'Full lunch', breakfast: 'Breakfast', sweet: 'Sweet' };
@@ -228,11 +242,11 @@ function answer(heard) {
   const t = ui.talk, now = today(), date = t.proposal?.date ?? focusDay(S(), now); t.said = heard[0];
   const r = understand(heard, S().dishes), p = t.pending, L = (id) => byId(S(), id);
   if (p?.type === 'soak' && ['yes', 'other', 'reject'].includes(r.type)) return r.type === 'yes' ? saved(now, p.ids) : saved(addDays(now, 1), p.ids);
-  if (p?.type === 'veg' && !['stop', 'undo', 'other'].includes(r.type)) {
+  if (p?.type === 'veg' && !['stop', 'undo', 'other', 'away'].includes(r.type)) {
     if (r.type === 'make') { const s = S(); store.set({ ...s, dishes: s.dishes.map((d) => (r.dishes.includes(d.id) ? { ...d, veg: [...d.veg, p.name] } : d)), veg: [...s.veg, { name: p.name, date: now }] }); return propose(date); }
     return startAdd({ name: readName((r.name ?? heard[0]).replace(/^(we (usually )?make|just) /i, '')).name, role: 'sabji', veg: [p.name], date });
   }
-  if (p?.type === 'meal' && !['stop', 'undo'].includes(r.type)) { const m = heard.map(readMeal).find(Boolean); if (m) return saved(p.date, p.ids, m); if (r.type !== 'make') return askMeal(p.ids, p.date); }
+  if (p?.type === 'meal' && !['stop', 'undo'].includes(r.type)) { const m = heard.map(readMeal).find(Boolean); if (m) return p.how ? savedAway(p.date, m, p.how) : saved(p.date, p.ids, m); if (['unknown', 'yes', 'other'].includes(r.type)) return askMeal(p.ids, p.date, p.how); }
   switch (r.type) {
     case 'yes': return t.proposal ? saved(t.proposal.date, t.proposal.ids, t.proposal.breakfast ? 'breakfast' : 'lunch') : propose(date);
     case 'make': return make(r.dishes, r.day ? addDays(now, r.day) : t.proposal ? date : now, r.day, r.meal ?? (t.proposal?.breakfast ? 'breakfast' : undefined));
@@ -249,15 +263,20 @@ function answer(heard) {
     case 'finished': store.set({ ...S(), veg: S().veg.filter((v) => !r.veg.includes(v.name)) }); return reply(cap(join(r.veg)), ['Marked as finished.'], { listenNext: false, buttons: [['Done', 'stop'], ['Undo', 'undo']] });
     case 'unknownVeg': return reply(`${cap(r.name)}?`, [`What do you make with ${r.name}?`], { pending: { type: 'veg', name: r.name } });
     case 'newDish': return startAdd({ name: cap(r.name), date });
+    case 'away': {
+      // "We ate out" is about today; "eating out" may answer the suggestion on screen.
+      const on = r.day ? addDays(now, r.day) : t.proposal && !r.past ? date : now, meal = r.meal ?? (t.proposal && !r.past ? (t.proposal.breakfast ? 'breakfast' : 'lunch') : null);
+      return meal ? savedAway(on, meal, r.how) : askMeal([], on, r.how);
+    }
     case 'leftovers': {
-      save(logMeal(S(), now, [], true)); const b = breakfast(S(), addDays(now, 1), true);
+      save(logMeal(S(), now, [], true)); const b = aheadFor(addDays(now, 1));
       return reply('Leftovers today', ['Saved. Those dishes stay due.', ...(b ? [`The cook could make ${low(b.name)} for tomorrow's breakfast.`] : [])], { listenNext: false, buttons: [['Done', 'stop'], ['Undo', 'undo']] });
     }
     case 'breakfast': return offerBreakfast(bfDay());
     case 'last': { const d = L(r.dishes[0]), l = lastMade(S(), d.id, addDays(now, 1)); return reply(d.name, [l ? `Last made ${l === now ? 'today' : ago(daysBetween(l, now))}, on ${nice(l)}.` : 'Not saved in the app yet.'], { buttons: [['Make it', `make ${d.name}`]] }); }
     case 'cook': {
-      const f = lunchDone(S(), now) ? { left: S().days[now].leftovers, ds: dishesOn(S(), now) } : { ds: ((x) => [x.main, x.sabji].filter(Boolean))(suggest(S(), now)) }, b = breakfast(S(), addDays(now, 1), true), soak = soakTonight(S(), now);
-      return reply('For the cook', [f.left ? 'Today: leftovers, no lunch to make.' : f.ds.length ? `Today: ${names(f.ds)}.` : 'Today: nothing planned.', ...(b ? [`Tomorrow's breakfast, if there is time: ${low(b.name)}.`] : []), ...(soak ? [`Soak tonight: ${low(soak.name)}.`] : [])], { listenNext: false, buttons: [['Done', 'stop']] });
+      const f = lunchDone(S(), now) ? { left: S().days[now]?.leftovers, gone: awayOn(S(), now, 'lunch'), ds: dishesOn(S(), now) } : { ds: ((x) => [x.main, x.sabji].filter(Boolean))(suggest(S(), now)) }, b = aheadFor(addDays(now, 1)), soak = soakTonight(S(), now);
+      return reply('For the cook', [f.gone ? 'Today: no lunch to make.' : f.left ? 'Today: leftovers, no lunch to make.' : f.ds.length ? `Today: ${names(f.ds)}.` : 'Today: nothing planned.', ...(b ? [`Tomorrow's breakfast, if there is time: ${low(b.name)}.`] : []), ...(soak ? [`Soak tonight: ${low(soak.name)}.`] : [])], { listenNext: false, buttons: [['Done', 'stop']] });
     }
     case 'undo': return store.undo() ? reply('Undone', ['Your last change was taken back.'], { listenNext: false, buttons: [['Done', 'stop']] }) : reply('Nothing to undo', [], { listenNext: false });
     case 'stop': return home();
@@ -266,13 +285,14 @@ function answer(heard) {
   }
 }
 function offerBreakfast(date) {
+  const gone = awayText(date, 'breakfast'); if (gone) return reply(gone, [`For breakfast ${when(date)}. Say a dish if you want to cook instead.`], { buttons: [['Done', 'stop']] });
   const b = breakfast(S(), date); if (!b) return reply('No breakfasts yet', ['Add some on the Dishes screen.']);
   const l = lastMade(S(), b.id, date);
   return reply(`${b.name}?`, [`For breakfast ${when(date)}.`, l ? `Last made ${ago(daysBetween(l, date))}.` : 'Not saved in the app yet.'], { proposal: { date, ids: [b.id], breakfast: true }, buttons: [['Yes, make this', 'yes'], ['Another one', 'something else']] });
 }
-function askMeal(ids, date) {
-  const what = names(ids.map((i) => byId(S(), i)));
-  return reply(what, [`Is that for breakfast, lunch or dinner ${when(date)}?`], { pending: { type: 'meal', ids, date }, buttons: [['Breakfast', 'breakfast'], ['Lunch', 'lunch'], ['Dinner', 'dinner']] });
+function askMeal(ids, date, how) {
+  const what = how ? HOW[how] : names(ids.map((i) => byId(S(), i)));
+  return reply(what, [`Is that for breakfast, lunch or dinner ${when(date)}?`], { pending: { type: 'meal', ids, date, how }, buttons: [['Breakfast', 'breakfast'], ['Lunch', 'lunch'], ['Dinner', 'dinner']] });
 }
 function make(ids, date, day = 0, meal = undefined) {
   if (meal === 'breakfast' || meal === 'dinner') return saved(date, ids, meal);
@@ -292,9 +312,14 @@ function home() { turn++; hush(); location.hash = '#today'; render(); }
 // ---- Sheets ----
 function openSheet(html) { const d = $('#sheet'); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; }
 function editDay(date) {
-  const now = today(), future = date > now, p = future ? suggest(S(), date) : null, on = new Set(future ? [p.main, p.sabji].filter(Boolean).map((d) => `${d.id}|lunch`) : dishesOn(S(), date).map((d) => `${d.id}|${mealOf(S(), date, d)}`));
-  const group = (t, f, m) => { const key = (d) => `${d.id}|${m}`, l = S().dishes.filter((d) => (f(d) && !d.hidden) || on.has(key(d))); return l.length ? `<p class="group">${t}</p>${l.map((d) => `<label class="pick"><input type="checkbox" name="d" value="${key(d)}"${on.has(key(d)) ? ' checked' : ''}>${esc(d.name)}</label>`).join('')}` : ''; };
-  openSheet(`<form data-form="day" data-date="${date}"><h2>${DAYS[weekday(date)]}, ${nice(date)}</h2><p>${future ? 'What do you want to plan?' : 'What did you eat?'}</p>${future ? '' : `<label class="pick"><input type="checkbox" name="left"${S().days[date]?.leftovers ? ' checked' : ''}>Leftovers for lunch</label>`}${group('Lunch', (d) => isMain(d) || d.role === 'sabji' || d.alsoLunch, 'lunch')}${future ? '' : group('Breakfast', (d) => d.role === 'breakfast', 'breakfast') + group('Sweet', (d) => d.role === 'sweet', 'sweet') + `<details${[...on].some((k) => k.endsWith('|dinner')) ? ' open' : ''}><summary class="group">Dinner</summary>${group('', (d) => d.role !== 'sweet', 'dinner')}</details>`}<div class="foot pair"><button class="btn line" type="button" data-do="close">Cancel</button><button class="btn">Save</button></div></form>`);
+  const now = today(), future = date > now, p = future ? suggest(S(), date) : null, on = new Set(future ? [...[p.main, p.sabji].filter(Boolean).map((d) => `${d.id}|lunch`), ...['breakfast', 'dinner'].flatMap((m) => (S().extras[date]?.[m] ?? []).map((i) => `${i}|${m}`))] : dishesOn(S(), date).map((d) => `${d.id}|${mealOf(S(), date, d)}`));
+  const awayPicks = (m) => ['out', 'order'].map((h) => `<label class="pick"><input type="checkbox" name="away" value="${h}|${m}"${awayOn(S(), date, m) === h ? ' checked' : ''}>${h === 'out' && !future ? 'Ate out' : HOW[h]}</label>`).join('');
+  const group = (t, f, m) => { const key = (d) => `${d.id}|${m}`, l = S().dishes.filter((d) => (f(d) && !d.hidden) || on.has(key(d))); return l.length || m !== 'sweet' ? `<p class="group">${t}</p>${m === 'sweet' ? '' : awayPicks(m)}${l.map((d) => `<label class="pick"><input type="checkbox" name="d" value="${key(d)}"${on.has(key(d)) ? ' checked' : ''}>${esc(d.name)}</label>`).join('')}` : ''; };
+  openSheet(`<form data-form="day" data-date="${date}"><h2>${DAYS[weekday(date)]}, ${nice(date)}</h2><p>${future ? 'What do you want to plan?' : 'What did you eat?'}</p>${future ? '' : `<label class="pick"><input type="checkbox" name="left" value="left|lunch"${S().days[date]?.leftovers ? ' checked' : ''}>Leftovers for lunch</label>`}${group('Lunch', (d) => isMain(d) || d.role === 'sabji' || d.alsoLunch, 'lunch')}${group('Breakfast', (d) => d.role === 'breakfast', 'breakfast')}${future ? '' : group('Sweet', (d) => d.role === 'sweet', 'sweet')}${`<details${[...on].some((k) => k.endsWith('|dinner')) || awayOn(S(), date, 'dinner') ? ' open' : ''}><summary class="group">Dinner</summary>${group('', (d) => d.role !== 'sweet', 'dinner')}</details>`}<div class="foot pair"><button class="btn line" type="button" data-do="close">Cancel</button><button class="btn">Save</button></div></form>`);
+}
+function notCook(date, meal) {
+  const b = (k, t) => `<button class="btn line" data-do="away" data-date="${date}" data-meal="${meal}" data-how="${k}">${t}</button>`;
+  openSheet(`<div class="nocook"><h2>${cap(meal)} ${when(date)}</h2><p>What will you have instead?</p><div class="choices">${b('out', 'Eating out')}${b('order', 'Food delivered')}${meal === 'lunch' && date === today() ? b('left', 'Leftovers') : ''}</div><div class="foot"><button class="btn" data-do="close">Cancel</button></div></div>`);
 }
 function editDish(id, draft = {}) {
   const d = byId(S(), id) ?? { name: '', role: 'sabji', every: 7, ...Object.fromEntries(Object.entries(draft).filter(([, v]) => v)) }, opt = (v, t, c) => `<option value="${v}"${v === c ? ' selected' : ''}>${t}</option>`, box = (n, t, c) => `<label class="pick"><input type="checkbox" name="${n}"${c ? ' checked' : ''}>${t}</label>`;
@@ -309,6 +334,9 @@ const actions = {
   accept(e) { const x = suggest(S(), e.date), ids = [x.main, x.sabji].filter(Boolean).map((d) => d.id), text = commitText(e.date, ids); save(commit(e.date, ids, 'lunch'), text); },
   bfyes(e) { save(commit(e.date, [e.id], 'breakfast'), `${byId(S(), e.id).name} ${e.date > today() ? 'planned' : 'saved'} for breakfast ${when(e.date)}`); },
   bfskip(e) { save(skipBreakfast(e.date, e.id)); },
+  notcook(e) { notCook(e.date, e.meal); },
+  away(e) { $('#sheet').close(); save(e.how === 'left' ? logMeal(S(), e.date, [], true) : setAway(S(), e.date, e.meal, e.how), `${HOW[e.how] ?? 'Leftovers'}: ${e.meal} ${when(e.date)}`); },
+  cookit(e) { save(clearAway(S(), e.date, e.meal)); },
   undo() { store.undo(); $('#toast').classList.remove('on'); render(); },
   week(e) { ui.week = Math.min(8, ui.week + Number(e.n)); render(); }, month(e) { ui.month = Math.min(1, ui.month + Number(e.n)); render(); },
   openweek(e) { ui.week = Math.min(8, Math.round(daysBetween(monday(today()), monday(e.date)) / 7)); location.hash = '#week'; scrollTo(0, 0); },
@@ -323,12 +351,15 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-do
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target, v = new FormData(f), { form, date, id } = f.dataset;
   if (form === 'day') {
-    const picked = v.getAll('d').map((k) => k.split('|')), ids = picked.map(([i]) => i), left = v.has('left'), s = S(); $('#sheet').close();
-    if (date > today()) return save({ ...s, pins: ids.length ? { ...s.pins, [date]: ids } : without(s.pins, date) }, `Plan changed for ${when(date)}`);
-    const base = { ...s, days: without(s.days, date), pins: without(s.pins, date) };
+    const picked = v.getAll('d').map((k) => k.split('|')), ids = picked.map(([i]) => i), left = v.has('left'), s = S(), gone = v.getAll('away').map((k) => k.split('|')), mark = (x) => gone.reduce((a, [h, m]) => setAway(a, date, m, h), x); $('#sheet').close();
+    if (date > today()) {
+      const of = (m) => picked.filter(([, x]) => x === m).map(([i]) => i), lunch = of('lunch'), extra = Object.fromEntries(['breakfast', 'dinner'].map((m) => [m, of(m)]).filter(([, l]) => l.length));
+      return save(mark({ ...s, away: without(s.away, date), pins: lunch.length ? { ...s.pins, [date]: lunch } : without(s.pins, date), extras: Object.keys(extra).length ? { ...s.extras, [date]: extra } : without(s.extras, date) }), `Plan changed for ${when(date)}`);
+    }
+    const base = { ...s, away: without(s.away, date), days: without(s.days, date), pins: without(s.pins, date) };
     let next = left ? logMeal(base, date, [], true) : base;
     for (const m of ['breakfast', 'lunch', 'sweet', 'dinner']) { const l = picked.filter(([, x]) => x === m).map(([i]) => i); if (l.length) next = logMeal(next, date, l, left && m === 'lunch', m); }
-    return save(next, `Saved for ${when(date)}`);
+    return save(mark(next), `Saved for ${when(date)}`);
   }
   const name = v.get('name').trim(); if (!name) return;
   const same = S().dishes.find((d) => d.id !== id && d.name.toLowerCase() === name.toLowerCase()); 
@@ -339,6 +370,12 @@ document.addEventListener('submit', (e) => {
   const change = { name, role: v.get('role'), every: Number(v.get('every')), saturday: v.has('saturday') && v.get('role') === 'dal', winter: v.has('winter'), soak: v.has('soak'), alsoLunch: v.has('alsoLunch') && v.get('role') === 'breakfast', quick: v.has('quick') }, s = S();
   $('#sheet').close();
   save({ ...s, dishes: id ? s.dishes.map((d) => (d.id === id ? { ...d, ...change } : d)) : [...s.dishes, { id: 'own-' + Date.now().toString(36), aka: [], ...traits(name), ...change }] }, `${name} saved`);
+});
+// In the day sheet a meal is either cooked or not, so ticking one unticks the other.
+document.addEventListener('change', (e) => {
+  const x = e.target; if (!x.checked || !['d', 'away', 'left'].includes(x.name)) return;
+  const meal = x.value.split('|')[1];
+  for (const o of x.form.querySelectorAll('input[name=d],input[name=away],input[name=left]')) if (o !== x && o.value.endsWith('|' + meal) && (x.name === 'away' || o.name === 'away')) o.checked = false;
 });
 addEventListener('hashchange', () => { if (location.hash !== '#talk') { turn++; hush(); } render(); scrollTo(0, 0); });
 let shownDay = today();

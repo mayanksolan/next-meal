@@ -18,6 +18,11 @@ test('make a dish', () => { const r = u("let's make chole"); assert.equal(r.type
 test('make a dish tomorrow', () => assert.equal(u('chole tomorrow').day, 1));
 test('we made a dish yesterday', () => { const r = u('we made rajma yesterday'); assert.equal(r.type, 'make'); assert.equal(r.day, -1); });
 test('which meal it was for', () => { assert.equal(u('gobi paratha for lunch').meal, 'lunch'); assert.equal(u('we had aloo paratha for dinner yesterday').meal, 'dinner'); assert.equal(u('gobi paratha nashte mein').meal, 'breakfast'); assert.equal(u('gobi paratha').meal, undefined); });
+test('eating out and food delivered', () => {
+  for (const [t, how, meal] of [['we ate out for breakfast', 'out', 'breakfast'], ['we are eating out', 'out'], ['we had breakfast out', 'out', 'breakfast'], ['going out for dinner', 'out', 'dinner'], ['nashta bahar kiya', 'out', 'breakfast'], ['we ordered breakfast', 'order', 'breakfast'], ['got food delivered', 'order'], ['bahar se mangwaya', 'order'], ['ordering in tonight', 'order', 'dinner'], ['breakfast was delivered', 'order', 'breakfast']]) { const r = u(t); assert.equal(r.type, 'away', t); assert.equal(r.how, how, t); assert.equal(r.meal, meal, t); }
+  assert.equal(u('we are eating out for breakfast tomorrow').day, 1); assert.equal(u('we ate out').past, true); assert.equal(u('eating out').past, false);
+  for (const t of ['we have beans at home', "let's make rajma", 'something else']) assert.notEqual(u(t).type, 'away', t);
+});
 test('something else', () => { for (const t of ['something else', 'another one', 'no', 'kuch aur', 'change it']) assert.equal(u(t).type, 'other', t); });
 test('different half', () => { assert.deepEqual(u('different sabji'), { type: 'other', role: 'sabji' }); assert.deepEqual(u('change the dal'), { type: 'other', role: 'dal' }); });
 test('not this dish', () => { const r = u('not gobi aloo'); assert.equal(r.type, 'reject'); assert.equal(r.dishes[0], 'gobi-aloo'); });

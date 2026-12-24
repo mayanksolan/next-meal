@@ -65,6 +65,9 @@ function one(text, dishes) {
   const r = (type, more = {}) => ({ sure, value: { type, ...more } });
   if (has(t, / undo | take that back | that was wrong /)) return r('undo');
   if (has(t, / (stop|cancel|close|bye|thank you|thanks) /)) return r('stop');
+  // Food not cooked at home. Ordering comes first: "bahar se mangwaya" is a delivery.
+  const how = has(t, / (order|ordered|ordering|deliver|delivered|delivery|takeaway|takeout|take away|swiggy|zomato|mangwaya|mangaya|mangwa|manga|mangao|mangwayenge|mangayenge) /) ? 'order' : has(t, / (ate|eat|eating|went|go|going|had|have|having|dine|dining) ([a-z]+ )?(out|outside) | (restaurant|dhaba|bahar|baahar) /) ? 'out' : null;
+  if (how && !has(t, / (not|dont|when) /)) return r('away', { how, day, meal: readMeal(text), past: has(t, / (ate|had|went|ordered|delivered|khaya|mangwaya|mangaya|yesterday) /) });
   if (has(t, / when | last (time|make|made) /) && found.length) return r('last', { dishes: found });
   if (has(t, / (bought|have|got|brought|laye|at home) /) && !has(t, / (leftover|leftovers|lunch|had) /)) {
     const veg = findVeg(text, dishes);

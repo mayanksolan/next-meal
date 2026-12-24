@@ -1,6 +1,6 @@
 import { DISHES, SETTINGS } from './dishes.js';
 const KEY = 'next-meal';
-const fresh = () => ({ version: 5, dishes: structuredClone(DISHES), settings: SETTINGS, days: {}, pins: {}, extras: {}, skips: {}, veg: [], theme: 'turmeric' });
+const fresh = () => ({ version: 5, dishes: structuredClone(DISHES), settings: SETTINGS, days: {}, pins: {}, extras: {}, away: {}, skips: {}, veg: [], theme: 'turmeric' });
 let state, past = [];
 
 // Brings meals saved by an older version up to date.
