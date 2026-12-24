@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DISHES } from '../public/js/dishes.js';
+import { understand, findDishes } from '../public/js/understand.js';
+const u = (...t) => understand(t, DISHES);
+const ids = (t) => findDishes(t, DISHES).map((d) => d.id);
+
+test('every dish is found by its own name and by each other name', () => {
+  for (const d of DISHES) for (const n of [d.name, ...d.aka]) assert.deepEqual(ids(`let's make ${n}`), [d.id], n);
+});
+test('spelling the recogniser might return', () => {
+  const heard = { 'kali masur': 'kali-masoor', 'chhole': 'chole', 'chole bhature': 'chole', 'kaale channe': 'kaale-chane', 'kale chane': 'kaale-chane', 'bengan bharta': 'baingan-bharta', 'began aloo': 'baingan-aloo', 'gobhi aalu': 'gobi-aloo', 'aalu gobhi': 'gobi-aloo', 'arhar daal': 'arhar', 'sub dal': 'sab-dal', 'javein': 'jawein-veg', 'jawain': 'jawein-veg', 'shimla mirchi aloo': 'shimla-mirch', 'kadai paneer': 'kadhai-paneer', 'karhi': 'kadhi', 'suji halwa': 'sooji-halwa', 'puri aloo': 'poori-aloo', 'rajmah': 'rajma', 'daal makhni': 'dal-makhani', 'gajar halva': 'gajar-halwa', 'pauha': 'poha', 'lauki chana daal': 'lauki-chana', 'mung masoor': 'moong-masoor', 'aloo pyaz parantha': 'aloo-pyaaz-paratha', 'gobhi paratha': 'gobi-paratha', 'aloo gobhi ka paratha': 'aloo-gobi-paratha', 'aalu gobi parathe': 'aloo-gobi-paratha' };
+  for (const [t, id] of Object.entries(heard)) assert.deepEqual(ids(t), [id], t);
+});
+test('two dishes in one sentence', () => assert.deepEqual(ids("we're making arhar dal and gobi aloo").sort(), ['arhar', 'gobi-aloo']));
+test('ordinary talk is not mistaken for a dish', () => { for (const t of ['what is for lunch today', 'yes please', 'something else', 'we had leftovers', 'can you show me the calendar', 'no not that one', 'sab theek hai', 'okay done']) assert.deepEqual(ids(t), [], t); });
+test('make a dish', () => { const r = u("let's make chole"); assert.equal(r.type, 'make'); assert.equal(r.dishes[0], 'chole'); assert.equal(r.day, 0); });
+test('make a dish tomorrow', () => assert.equal(u('chole tomorrow').day, 1));
+test('we made a dish yesterday', () => { const r = u('we made rajma yesterday'); assert.equal(r.type, 'make'); assert.equal(r.day, -1); });
+test('which meal it was for', () => { assert.equal(u('gobi paratha for lunch').meal, 'lunch'); assert.equal(u('we had aloo paratha for dinner yesterday').meal, 'dinner'); assert.equal(u('gobi paratha nashte mein').meal, 'breakfast'); assert.equal(u('gobi paratha').meal, undefined); });
+test('something else', () => { for (const t of ['something else', 'another one', 'no', 'kuch aur', 'change it']) assert.equal(u(t).type, 'other', t); });
+test('different half', () => { assert.deepEqual(u('different sabji'), { type: 'other', role: 'sabji' }); assert.deepEqual(u('change the dal'), { type: 'other', role: 'dal' }); });
+test('not this dish', () => { const r = u('not gobi aloo'); assert.equal(r.type, 'reject'); assert.equal(r.dishes[0], 'gobi-aloo'); });
+test('something quick', () => assert.equal(u('something quick').type, 'quick'));
+test('leftovers', () => { for (const t of ['we have leftovers', 'leftovers today', 'bacha hua khana hai']) assert.equal(u(t).type, 'leftovers', t); });
+test('bought vegetables', () => { assert.deepEqual(u("we've bought lauki"), { type: 'bought', veg: ['lauki'] }); assert.deepEqual(u('we have beans and gobhi at home').veg.sort(), ['beans', 'gobi']); assert.deepEqual(u('we bought capsicum').veg, ['shimla mirch']); });
+test('finished vegetables', () => assert.deepEqual(u('the lauki is finished'), { type: 'finished', veg: ['lauki'] }));
+test('unknown vegetable', () => assert.deepEqual(u('we bought bhindi'), { type: 'unknownVeg', name: 'bhindi' }));
+test('yes, undo and stop', () => { for (const t of ['yes', 'haan', 'okay', "we're making this", 'sounds good']) assert.equal(u(t).type, 'yes', t); assert.equal(u('undo that').type, 'undo'); assert.equal(u('stop').type, 'stop'); });
+test('when did we last make it', () => { const r = u('when did we last make rajma'); assert.equal(r.type, 'last'); assert.equal(r.dishes[0], 'rajma'); });
+test('tell the cook', () => assert.equal(u('tell the cook').type, 'cook'));
+test('breakfast', () => assert.equal(u("what's for breakfast").type, 'breakfast'));
+test('what is due', () => { for (const t of ["what's due", 'aaj kya banega', "what's for lunch"]) assert.equal(u(t).type, 'due', t); });
+test('uses the second guess when the first makes no sense', () => assert.equal(u('raj ma ji', 'rajma').dishes[0], 'rajma'));
+test('an exact later guess beats a fuzzy first one', () => assert.equal(u("let's make holi", "let's make chole").dishes[0], 'chole'));
+test('unknown stays unknown', () => assert.equal(u('blue sky over there').type, 'unknown'));
+test('a new dish name is offered for adding', () => assert.deepEqual(u("let's make malai kofta"), { type: 'newDish', name: 'malai kofta' }));

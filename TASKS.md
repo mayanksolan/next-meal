@@ -1,0 +1,38 @@
+# Next Meal: tasks
+
+The agreed plan, rules, dishes and colours are in PRODUCT.md. Approved mockups are in `mockups/` (open `all-screens.html`), with every option we looked at here: https://claude.ai/artifact/AvNvVcec8FqQ9ot9fhHw3X
+
+Run it with `npm start`, then open http://localhost:8792. Run the checks with `npm test`.
+
+## Done (23 December 2026)
+
+- [x] Plan, design, colours, name and tagline
+- [x] Suggestion rules, with tests
+- [x] Understanding spoken requests, tested with typed sentences only
+- [x] Screens: Today, Week, Cooked, Dishes, Colours, Talking
+- [x] Home screen icon and offline use (offline checked on the Mac)
+- [x] Calendar fills the screen; tab icons line up (24 December)
+- [x] Add a dish by voice: name, kind, how often, soaking (24 December; tested with typed sentences only)
+- [x] Month tab, full lunches (saag with makke ki roti), parathas for breakfast, lunch or dinner (24 December)
+- [x] Project on GitHub, private (24 December)
+
+## Next
+
+- [ ] Test with real voices in Chrome; note dish names it mishears
+- [ ] Add last week's meals
+- [ ] Put it online (needs the user's go-ahead and their own hosting sign-in)
+- [ ] Test on an Android phone in Chrome: voice, icon, offline
+- [ ] Backup, so clearing the browser does not lose the meals
+
+## Later
+
+- [ ] Family sharing: sign-in, invite by email, one shared list
+- [ ] Screen for changing the household routine (cook days, Saturday turn, winter months)
+- [ ] Setup for other households
+- [ ] Discuss paid features
+
+## To confirm with the user
+
+- Shahi paneer once a week; jawein means vermicelli; new sabjis weekly; winter dishes about every 2 weeks
+- Parathas every 2 weeks
+- Quick dishes: moong masoor, shimla mirch aloo, paneer bhurji, avocado toast, upma, poha
