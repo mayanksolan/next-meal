@@ -2,7 +2,7 @@
 
 The agreed plan, rules, dishes and colours are in PRODUCT.md. Approved mockups are in `mockups/` (open `all-screens.html`), with every option we looked at here: https://claude.ai/artifact/AvNvVcec8FqQ9ot9fhHw3X
 
-Run `npm install` once, then `npm start`, and open http://localhost:8792. Run the checks with `npm test`. `npm run build` makes the files to put online, in `dist/`.
+Run `npm install` once, then `npm start`, and open http://localhost:8792. Run the checks with `npm test`. The privacy tests (`npm run test:privacy`) need Java, so GitHub runs them on every push. `npm run build` makes the files to put online, in `dist/`.
 
 ## Done (23 December 2026)
 
@@ -25,11 +25,13 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [ ] Test with real voices in Chrome; note dish names it mishears
 - [ ] Add last week's meals
 - [ ] Test on an Android phone in Chrome: voice, icon, offline
-- [ ] Backup, so clearing the browser does not lose the meals
+- [ ] Family sharing (branch `feat/family-sharing`): built and tested with Google's Firestore emulator. Left:
+  - [ ] The user creates the Firebase project: Google sign-in on, Firestore on (Mumbai, `asia-south1`), web app added, `firestore.rules` pasted in and published, `mayanksolan.github.io` and `localhost` allowed for sign-in
+  - [ ] Put the project's settings in `src/firebase.js`
+  - [ ] Try real sign-in, two phones and offline, then merge into main
 
 ## Later
 
-- [ ] Family sharing: sign-in, invite by email, one shared list
 - [ ] Screen for changing the household routine (cook days, Saturday turn, winter months)
 - [ ] Setup for other households
 - [ ] Discuss paid features

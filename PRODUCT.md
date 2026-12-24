@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-The user chose a website with an icon on the Android home screen, instead of an Android app. It is an installable website (PWA), designed for a phone, used mainly in Chrome on Android. Built with React and Vite, in JavaScript (converted from plain JavaScript on 24 December 2026, for easier maintenance). It builds to plain files, so any static host can serve it; no server is needed. `src/logic` holds the rules with no screen code, `src/state` the saved data and the conversation, and `src/screens`, `src/components` and `src/sheets` what is drawn. Only React is needed to run it. Meals are kept in the browser on that one device for now. Hosted free on GitHub Pages from a public repo. Proposed: Firebase for sign-in, the shared list and offline sync when family sharing is added. The suggestion rules are kept separate from the screens, so they could be reused if an Android app is wanted later.
+The user chose a website with an icon on the Android home screen, instead of an Android app. It is an installable website (PWA), designed for a phone, used mainly in Chrome on Android. Built with React and Vite, in JavaScript (converted from plain JavaScript on 24 December 2026, for easier maintenance). It builds to plain files, so any static host can serve it; no server is needed. `src/logic` holds the rules with no screen code, `src/state` the saved data and the conversation, and `src/screens`, `src/components` and `src/sheets` what is drawn. Hosted free on GitHub Pages from a public repo. Firebase handles Google sign-in, the shared family list and offline sync (chosen by the user on 24 December 2026 over a Google Sheet, so other families can use it too). Until `src/firebase.js` names a project, there is no sign-in and meals stay in the browser on one device. `firestore.rules` decides who sees what; `src/logic/shared.js` explains how a family is stored. The suggestion rules are kept separate from the screens, so they could be reused if an Android app is wanted later.
 
 ## Users
 
@@ -48,7 +48,7 @@ Rules decide what is suggested, never what may be logged. Any dish can be logged
 - Removed dishes are hidden, not deleted.
 - The household routine is stored as settings, not fixed in the logic.
 
-First version: one phone. Later: family sharing by email invite, settings screen, then setup for other households. Left out: Android app, home screen widget (a website cannot provide one), speaker integration, push notifications, voting, recipes, shopping list.
+Anyone in a family can add people; only the person who started it can remove others. Nobody outside a family can see it. Later: settings for the household routine. Left out: Android app, home screen widget (a website cannot provide one), speaker integration, push notifications, voting, recipes, shopping list.
 
 ## Screens agreed with the user
 
@@ -59,7 +59,8 @@ Mockups: "Your mix" on the Next Meal mockups canvas.
 - Month (called Cooked in the mockups): full month calendar with breakfast below a line in each day, also opened from Today and Week. Tapping a day opens its week in large text.
 - Dishes: all dishes, longest wait first, overdue ones marked.
 - Talking: the spoken suggestion, and what can be said back.
-- Colours: pick a colour theme.
+- Settings: the family (who is in it, add someone by Google email, send the link, sign out) and the colour theme.
+- Welcome: sign in with Google, then open a family that added you or start a new one. A new family begins with the meals on that phone.
 
 ## Colour themes
 
