@@ -13,7 +13,7 @@ import { cap, join, low, names } from '../logic/words.js';
 import { HOW, KIND, aheadFor, awayText, breakfastDate, commit, skip, skipBreakfast, whyText } from '../logic/household.js';
 
 const S = store.get, dish = (id) => byId(S(), id), dishes = (ids) => ids.map(dish);
-const EMPTY = { said: '', title: '', lines: [], buttons: [], status: 'speaking', proposal: null, pending: null, add: null, problem: '' };
+const EMPTY = { said: '', title: '', lines: [], buttons: [], status: 'speaking', proposal: null, pending: null, add: null, problem: '', hearing: '' };
 
 export const talk = tiny(null);
 const update = (change) => talk.set({ ...talk.get(), ...change });
@@ -46,7 +46,10 @@ async function reply(title, lines, { buttons = [], spoken, proposal = null, pend
   if (listenNext && micWorks()) return hear();
   if (canListen) update({ status: 'idle' });
 }
+const BLOCKED = ['not-allowed', 'service-not-allowed', 'audio-capture'];
 const PROBLEMS = {
+  'no-speech': 'I did not hear anything. Tap the mic and try again.',
+  'no-start': 'The microphone did not start. Close other apps that use it, then tap the mic again.',
   'not-allowed': 'The microphone is turned off for this site. Allow it in the browser settings, or use the buttons.',
   'service-not-allowed': 'This browser does not allow listening. Try Chrome, or use the buttons.',
   network: 'Listening needs the internet. The buttons still work.',
@@ -55,14 +58,15 @@ const PROBLEMS = {
 };
 export async function hear() {
   if (!canListen) return;
-  const id = ++turn; hush(); update({ status: 'listening', problem: '' });
-  let r = await listen();
+  const id = ++turn, tell = ({ on, words }) => { if (id === turn) update(on ? { status: 'listening' } : { hearing: words }); };
+  update({ status: 'starting', problem: '', hearing: '' });
+  let r = await listen(tell);
   // Phones give up after a short silence. Give people a second chance to answer.
-  if (r.error === 'no-speech' && id === turn && route() === 'talk') r = await listen();
+  if (r.error === 'no-speech' && id === turn && route() === 'talk') r = await listen(tell);
   if (id !== turn || route() !== 'talk') return;
   if (r.heard) return answer(r.heard);
-  const problem = PROBLEMS[r.error] ?? '';
-  micBlocked = Boolean(problem) && !['network', 'aborted'].includes(r.error);
+  const problem = PROBLEMS[r.error] ?? `Listening stopped (${r.error}). Tap the mic to try again.`;
+  micBlocked = BLOCKED.includes(r.error);
   update({ status: 'idle', problem });
 }
 

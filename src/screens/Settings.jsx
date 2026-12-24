@@ -34,6 +34,7 @@ export default function Settings() {
             <Picture {...t} /><span><b>{t.name}</b>{t.about}</span><span className="tick"><Icon name="check" /></span>
           </button>
         ))}
+        <p className="version">This version is from {__MADE__}.</p>
       </main>
       <Tabs current="dishes" />
     </>

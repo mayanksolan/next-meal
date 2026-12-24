@@ -22,4 +22,5 @@ function offlineFiles() {
 
 const server = { host: '127.0.0.1', port: 8792, strictPort: true };
 // Relative addresses, so it also works in a subfolder such as GitHub Pages.
-export default defineConfig({ base: './', plugins: [react(), offlineFiles()], server, preview: server });
+const made = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+export default defineConfig({ define: { __MADE__: JSON.stringify(made) }, base: './', plugins: [react(), offlineFiles()], server, preview: server });

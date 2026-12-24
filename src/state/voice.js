@@ -1,7 +1,8 @@
 // The phone's own speaking and listening. Everything still works by touch without it.
 const Recogniser = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 export const canListen = Boolean(Recogniser);
-let active = null, speaking = null;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let active = null, released = Promise.resolve(), latest = 0, speaking = null;
 
 export function speak(text) {
   return new Promise((done) => {
@@ -21,17 +22,39 @@ export function speak(text) {
   });
 }
 
-// Resolves to { heard: [guesses] } or { error }.
-export function listen() {
+// How long to wait for the microphone to come on, and then for someone to say something.
+export const limits = { start: 5000, silence: 12000 };
+
+// Resolves to { heard: [guesses] } or { error }. `tell` hears { on } once the microphone is really
+// on, and { words } while someone is speaking.
+export async function listen(tell = () => {}) {
+  if (!Recogniser) return { error: 'unsupported' };
+  // A phone gives its microphone to one listener at a time, and takes a moment to let go of it.
+  hush(); const mine = ++latest;
+  await Promise.race([released, wait(1000)]);
+  if (mine !== latest) return { error: 'replaced' };
   return new Promise((done) => {
-    if (!Recogniser) return done({ error: 'unsupported' });
-    const r = new Recogniser(); active = r;
-    let result = { error: 'no-speech' };
-    r.lang = 'en-IN'; r.maxAlternatives = 5; r.interimResults = false;
-    r.onresult = (e) => { result = { heard: Array.from(e.results[0], (a) => a.transcript) }; };
-    r.onerror = (e) => { result = { error: e.error }; };
-    r.onend = () => { if (active === r) active = null; done(result); };
-    try { r.start(); } catch { done({ error: 'failed' }); }
+    const r = new Recogniser(); let result = { error: 'no-speech' }, partly = '', letGo;
+    released = new Promise((f) => { letGo = f; }); active = r;
+    const end = (x) => { clearTimeout(limit); if (active === r) active = null; done(x); };
+    const answer = () => (!result.heard && partly && result.error === 'no-speech' ? { heard: [partly] } : result);
+    // Some phones never say that they stopped. Without a limit the mic would flash for ever.
+    let limit;
+    const giveUp = (ms, make) => { clearTimeout(limit); limit = setTimeout(() => { const x = make(); r.abort(); end(x); }, ms); };
+    giveUp(limits.start, () => ({ error: 'no-start' }));
+    r.lang = 'en-IN'; r.maxAlternatives = 5; r.interimResults = true;
+    r.onstart = () => { giveUp(limits.silence, answer); if (active === r) tell({ on: true }); };
+    r.onresult = (e) => {
+      const last = e.results[e.results.length - 1], heard = Array.from(last, (a) => a.transcript).filter((t) => t.trim());
+      if (!heard.length) return;
+      giveUp(limits.silence / 3, answer);
+      if (last.isFinal) result = { heard }; else partly = heard[0];
+      if (active === r) tell({ words: heard[0] });
+    };
+    r.onerror = (e) => { if (!result.heard) result = { error: e.error }; };
+    // Some phones stop without a final answer. What they had so far is better than nothing.
+    r.onend = () => { letGo(); end(answer()); };
+    try { r.start(); } catch { letGo(); end({ error: 'failed' }); }
   });
 }
-export function hush() { globalThis.speechSynthesis?.cancel(); active?.abort(); active = null; }
+export function hush() { latest++; globalThis.speechSynthesis?.cancel(); active?.abort(); active = null; }

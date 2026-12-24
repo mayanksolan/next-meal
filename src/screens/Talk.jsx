@@ -6,6 +6,7 @@ import { useTalk } from '../state/hooks.js';
 
 const STATUS = {
   speaking: ['Speaking', 'Tap the mic to answer now'],
+  starting: ['Getting ready', 'Wait for “Listening”'],
   listening: ['Listening', 'Answer, or ask for something else'],
   idle: ['Tap to talk', 'Or use the buttons'],
   none: ['Use the buttons', 'This browser cannot listen. Try Chrome.'],
@@ -15,7 +16,7 @@ const Chip = ({ text }) => <button className="chip" onClick={() => answer([text]
 
 export default function Talk() {
   const t = useTalk(), { openSheet } = useApp(), [heading, help] = STATUS[t.status];
-  const hint = t.status === 'idle' && t.problem ? t.problem : t.status === 'listening' && t.add ? 'Say it, or use the buttons' : help;
+  const hint = t.status === 'listening' && t.hearing ? `“${t.hearing}”` : t.status === 'idle' && t.problem ? t.problem : t.status === 'listening' && t.add ? 'Say it, or use the buttons' : help;
   return (
     <>
       <header className="said"><RoundButton icon="back" className="bare white" label="Back to today" onClick={home} /><span>{t.said && `You said “${t.said}”`}</span></header>
