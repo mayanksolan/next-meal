@@ -21,13 +21,15 @@ for (const [a, bs] of pairs(ENGLISH)) SHOWN.set(a, bs[0]);
 for (const [a, bs] of pairs(FOOD)) { SHOWN.set(a, bs[0]); for (const b of bs) if (!HEARD.has(plain(b))) HEARD.set(plain(b), a); }
 const NAMES = { 'saag with makke ki roti': 'साग और मक्के की रोटी', 'green moong': 'हरी मूंग', 'kaale chane': 'काले चने' };
 
+export const foodWord = (w) => HEARD.get(plain(w));
+
 export const isHindi = (t) => /[\u0900-\u097f]/.test(t);
 
 // ---- Letters ----
 const C = { क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n', च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n', ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n', त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n', प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm', य: 'y', र: 'r', ल: 'l', व: 'v', श: 'sh', ष: 'sh', स: 's', ह: 'h', ळ: 'l' };
 const V = { अ: 'a', आ: 'a', इ: 'i', ई: 'i', उ: 'u', ऊ: 'oo', ऋ: 'ri', ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au', ऑ: 'o', ऍ: 'e' };
 const M = { 'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o', 'ॅ': 'e', '्': '' };
-function letters(word) {
+export function letters(word) {
   const us = []; // each a consonant with its vowel; 'A' is the vowel that is said but not written
   for (const ch of word) {
     if (C[ch]) us.push({ c: C[ch], v: 'A' });

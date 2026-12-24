@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx';
 import { Holes, RoundButton } from '../components/Small.jsx';
 import { answer, hear, home, stopToType } from '../state/talk.js';
 import { useTalk } from '../state/hooks.js';
-import { tr } from '../logic/lang.js';
+import { show, tr } from '../logic/lang.js';
 
 const statuses = () => ({
   speaking: [tr('Speaking', 'बोल रहे हैं'), tr('Tap the mic to answer now', 'अभी जवाब देने के लिए माइक दबाएं')],
@@ -23,18 +23,18 @@ function TypeBox() {
 
 export default function Talk() {
   const t = useTalk(), { openSheet } = useApp(), [heading, help] = statuses()[t.status];
-  const hint = t.status === 'listening' && t.hearing ? `“${t.hearing}”` : t.status === 'idle' && t.problem ? t.problem : t.status === 'listening' && t.add ? tr('Say it, or use the buttons', 'बोलें, या बटन दबाएं') : help;
+  const hint = t.status === 'listening' && t.hearing ? `“${show(t.hearing)}”` : t.status === 'idle' && t.problem ? show(t.problem) : t.status === 'listening' && t.add ? tr('Say it, or use the buttons', 'बोलें, या बटन दबाएं') : help;
   return (
     <>
-      <header className="said"><RoundButton icon="back" className="bare white" label={tr('Back to today', 'आज पर वापस')} onClick={home} /><span>{t.said && tr(`You said “${t.said}”`, `आपने कहा “${t.said}”`)}</span></header>
+      <header className="said"><RoundButton icon="back" className="bare white" label={tr('Back to today', 'आज पर वापस')} onClick={home} /><span>{t.said && tr(`You said “${t.said}”`, `आपने कहा “${show(t.said)}”`)}</span></header>
       <main className="pad">
         <Holes />
         <div className="answer" aria-live="polite">
-          <h1>{t.title}</h1>
-          {t.lines.map((l, i) => <p key={i}>{l}</p>)}
+          <h1>{show(t.title)}</h1>
+          {t.lines.map((l, i) => <p key={i}>{show(l)}</p>)}
           {t.buttons.length > 0 && (
             <div className="pair wrap">
-              {t.buttons.map(([label, words], i) => <button key={label} className={`btn ${i || t.buttons.length > 3 ? 'line' : ''}`} onClick={() => answer([words], label)}>{label}</button>)}
+              {t.buttons.map(([label, words], i) => <button key={label} className={`btn ${i || t.buttons.length > 3 ? 'line' : ''}`} onClick={() => answer([words], label)}>{show(label)}</button>)}
             </div>
           )}
         </div>

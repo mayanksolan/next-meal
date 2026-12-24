@@ -91,3 +91,11 @@ test('in Hindi it listens, asks and answers in Hindi', async () => {
   const added = store.get().dishes.at(-1); assert.deepEqual([added.name, added.hi], ['Tamatar aloo', 'टमाटर आलू']); assert.match(talk.get().lines[0], /आज के लिए दर्ज/);
   assert.ok(spoken.every((t) => !/[a-z]/i.test(t)), spoken.join(' | ')); useWords('en');
 });
+test('in Hinglish it shows English letters and speaks Hindi', async () => {
+  const { show, useWords } = await import('../src/logic/lang.js'); useWords('mix'); spoken.length = 0;
+  replies.push({ heard: 'आज हम लोबिया और भिंडी बना रहे हैं' }); start(); await wait(900);
+  assert.equal(show(talk.get().title), 'Lobiya aur bhindi?'); assert.equal(show(talk.get().said), 'Aaj hum lobiya aur bhindi bana rahe hain');
+  assert.ok(spoken.length && spoken.every((t) => !/[a-z]/i.test(t)), spoken.join(' | ')); assert.ok(talk.get().lines.map(show).every((l) => !/[\u0900-\u097f]/.test(l)), talk.get().lines.map(show).join());
+  const { when } = await import('../src/logic/dates.js'), { nameOf } = await import('../src/logic/words.js'); assert.equal(when((await import('../src/logic/dates.js')).today()), 'aaj'); assert.equal(nameOf({ name: 'Arhar dal' }), 'Arhar dal');
+  useWords('en');
+});

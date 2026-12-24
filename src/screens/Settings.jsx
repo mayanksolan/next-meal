@@ -31,7 +31,7 @@ export default function Settings() {
       <header className="top"><div><a className="round bare white" href="#dishes" aria-label={tr('Back to dishes', 'डिश पर वापस')}><Icon name="back" /></a><h1>{tr('Settings', 'सेटिंग')}</h1></div></header>
       <main className="sheet">
         <div className="about"><h2>{tr('Language', 'भाषा')}</h2><p>{tr('For what this phone shows, says and hears.', 'यह फ़ोन इसी भाषा में दिखाएगा, बोलेगा और सुनेगा।')}</p>
-          <div className="pair">{LANGUAGES.map(([id, name]) => <button key={id} lang={id} className={`btn ${language === id ? '' : 'line'}`} aria-pressed={language === id} onClick={() => chooseLanguage(id)}>{name}</button>)}</div>
+          <div className="pair">{LANGUAGES.map(([id, name]) => <button key={id} lang={id === 'mix' ? 'hi-Latn' : id} className={`btn ${language === id ? '' : 'line'}`} aria-pressed={language === id} onClick={() => chooseLanguage(id)}>{name}</button>)}</div>
         </div>
         <Family />
         <div className="about"><h2>{tr('Colours', 'रंग')}</h2><p>{tr('This changes only your phone.', 'यह सिर्फ़ आपके फ़ोन पर बदलेगा।')}</p></div>

@@ -11,7 +11,7 @@ import { readAlone, readName, readKind, readOften, readYesNo, traits, sameName }
 import { ago, nice, today, when } from '../logic/dates.js';
 import { cap, join, low, nameOf, names, vegOf } from '../logic/words.js';
 import { inHindi, roman } from '../logic/hindi.js';
-import { hindi, tr } from '../logic/lang.js';
+import { hindi, inScript, tr } from '../logic/lang.js';
 import { aheadFor, awayText, breakfastDate, commit, howText, kinds, lastText, mealText, neverText, skip, skipBreakfast, whyText } from '../logic/household.js';
 
 const S = store.get, dish = (id) => byId(S(), id), dishes = (ids) => ids.map(dish);
@@ -26,13 +26,13 @@ const quiet = () => { turn++; hush(); };
 
 // ---- Opening and closing ----
 export const micWorks = () => canListen && !micBlocked;
-export function start() {
+export const start = inScript(() => {
   micBlocked = false;
   talk.set(EMPTY); go('talk');
   // The suggestion is there to read. Whoever tapped the mic wants to speak, so listen at once.
   propose(focusDay(S(), today()), { silent: true });
-}
-export function startAdding() { talk.set(null); startAdd(); }
+});
+export const startAdding = inScript(() => { talk.set(null); startAdd(); });
 export function leave() { quiet(); }
 export function pause() { quiet(); if (talk.get() && canListen) update({ status: 'idle' }); }
 export function home() { quiet(); go('today'); }
@@ -309,7 +309,7 @@ const requests = {
 
 // `heard` is what the phone may have heard, best guess first. Buttons send their own words.
 // `label` is the button's own text.
-export function answer(heard, label) {
+export const answer = inScript((heard, label) => {
   update({ said: hindi() && label ? label : heard[0] });
   heard = heard.map(roman);
   const t = talk.get();
@@ -319,4 +319,4 @@ export function answer(heard, label) {
   const now = today(), date = t.proposal?.date ?? focusDay(S(), now), r = understand(heard, S().dishes);
   if (t.pending) { const settled = answerPending(t.pending, r, heard, date); if (settled !== undefined) return settled; }
   return (requests[r.type] ?? requests.unknown)(r, { now, date, proposal: t.proposal, buttons: t.buttons });
-}
+});

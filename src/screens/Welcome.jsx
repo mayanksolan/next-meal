@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Holes } from '../components/Small.jsx';
 import { useFamily } from '../state/hooks.js';
 import { tr } from '../logic/lang.js';
-import { hindi } from '../logic/lang.js';
 import { chooseLanguage } from '../state/language.js';
 import { join, signIn, signOut, startFamily } from '../state/family.js';
 
@@ -11,7 +10,7 @@ const SignIn = ({ busy }) => (
     <h1>{tr("Your family's meals, on every phone", 'परिवार का खाना, हर फ़ोन पर')}</h1>
     <p>{tr('Sign in once on this phone. Everyone in your family sees the same dishes and meals.', 'इस फ़ोन पर एक बार साइन इन करें। परिवार में सबको एक जैसी डिश और खाना दिखेगा।')}</p>
     <div className="pair"><button className="btn" disabled={busy} onClick={signIn}>{tr('Sign in with Google', 'Google से साइन इन करें')}</button></div>
-    <button className="link" lang={hindi() ? 'en' : 'hi'} onClick={() => chooseLanguage(hindi() ? 'en' : 'hi')}>{hindi() ? 'Use English' : 'हिन्दी में देखें'}</button>
+    <button className="link" onClick={() => chooseLanguage(null)}>{tr('Change language', 'भाषा बदलें')}</button>
   </>
 );
 
@@ -33,7 +32,7 @@ function Choose({ person, families, busy }) {
       <h1>{families.length ? tr('Open your family', 'अपना परिवार खोलें') : tr('Join your family, or start one', 'परिवार से जुड़ें, या नया शुरू करें')}</h1>
       {families.length > 0
         ? <div className="choices">{families.map((f) => <button key={f.id} className="btn" onClick={() => join(f.id)}>{tr(`Open ${f.name}`, `${f.name} खोलें`)}</button>)}</div>
-        : <p>{tr(<>To join, ask someone in your family to open Settings in Next Meal and add <b>{person.email}</b>. Your family will then appear here.</>, <>जुड़ने के लिए परिवार में किसी से कहें कि Next Meal की सेटिंग खोलकर <b>{person.email}</b> जोड़ दें। फिर आपका परिवार यहाँ दिखेगा।</>)}</p>}
+        : <p>{tr('To join, ask someone in your family to open Settings in Next Meal and add', 'जुड़ने के लिए परिवार में किसी से कहें कि Next Meal की सेटिंग खोलकर')} <b>{person.email}</b>{tr('. Your family will then appear here.', ' जोड़ दें। फिर आपका परिवार यहाँ दिखेगा।')}</p>}
       <div className="pair"><button className={`btn ${families.length ? 'line' : ''}`} onClick={() => setStarting(true)}>{tr('Start a new family', 'नया परिवार शुरू करें')}</button></div>
       <button className="link" onClick={signOut}>{tr('Use another Google account', 'दूसरा Google अकाउंट चुनें')}</button>
     </>

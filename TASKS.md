@@ -21,7 +21,7 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] Online at https://mayanksolan.github.io/next-meal/ with GitHub Pages; the repo is public (24 December). Every push to main that passes the tests goes live
 - [x] Google sign-in and shared family lists with Firebase, project `next-meal-94381` (24 December). Privacy rules tested with Google's emulator; the user has signed in for real. Changes to `firestore.rules` must also be pasted into the Firebase console
 - [x] The mic works on the user's phone; a box to type in when it does not (24 December)
-- [x] Hindi or English, chosen on each phone (24 December). Texts are pairs, `tr('English', 'हिन्दी')`; Hindi speech is understood in `src/logic/hindi.js`, mixed Hindi and English too
+- [x] Hindi, Hinglish or English, chosen on each phone (24 December). Hinglish is the Hindi text in English letters (`src/logic/hinglish.js` holds the spellings) and is spoken as Hindi. Texts are pairs, `tr('English', 'हिन्दी')`; Hindi speech is understood in `src/logic/hindi.js`, mixed Hindi and English too
 - [x] Adding a dish asks if it is a full meal on its own (24 December)
 
 ## Next
