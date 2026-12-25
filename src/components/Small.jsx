@@ -16,6 +16,10 @@ export function FullMonthButton({ date }) {
   const { openMonth } = useApp();
   return <button className="tomonth" onClick={() => openMonth(date)}><Icon name="cal" />{tr('See the full month', 'पूरा महीना देखें')}</button>;
 }
+export function NewDishButton() {
+  const { openSheet } = useApp();
+  return <button className="tomonth newdish" onClick={() => openSheet({ type: 'dish' })}><Icon name="plus" />{tr('Add a new dish', 'नई डिश जोड़ें')}</button>;
+}
 export function NotCookingLink({ date, meal }) {
   const { openSheet } = useApp();
   return <button className="link notcook" onClick={() => openSheet({ type: 'notCooking', date, meal })}>{tr(`Not cooking ${meal}?`, `${mealText(meal)} नहीं बनाना?`)}</button>;

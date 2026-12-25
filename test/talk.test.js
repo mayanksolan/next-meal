@@ -5,13 +5,14 @@ import { addDays, awayOn, byId, logMeal } from '../src/logic/rules.js';
 import { today } from '../src/logic/dates.js';
 import { saveDay } from '../src/logic/household.js';
 import * as store from '../src/state/store.js';
-import { answer, startAdding, talk } from '../src/state/talk.js';
+import { answer, start, talk } from '../src/state/talk.js';
 
 const NOW = today(), TOMORROW = addDays(NOW, 1), YESTERDAY = addDays(NOW, -1);
 const empty = () => ({ dishes: structuredClone(DISHES), settings: SETTINGS, days: {}, pins: {}, extras: {}, away: {}, skips: {}, veg: [], theme: 'turmeric' });
 const say = (...lines) => { for (const l of lines) answer([l]); return talk.get(); };
 beforeEach(() => { store.set(empty()); talk.set({ said: '', title: '', lines: [], buttons: [], status: 'none', proposal: null, pending: null, add: null, problem: '' }); });
 
+const startAdding = () => { start(); answer(['add a dish']); };
 test('a dal and a sabji named together are saved for yesterday', () => { say('arhar dal and gobi aloo yesterday'); assert.deepEqual(store.get().days[YESTERDAY].dishes, ['arhar', 'gobi-aloo']); });
 test('the app asks which meal a paratha is for', () => {
   assert.equal(say('gobi paratha').pending.type, 'meal'); assert.deepEqual(store.get().days, {});

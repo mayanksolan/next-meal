@@ -71,3 +71,5 @@ summary.group{cursor:pointer;min-height:48px;align-content:center}.group:empty{d
 /* Hindi has marks above and below the line, so tight headings need more room. */
 [lang=hi] :is(h1,h2,h3,.dish h2,.answer h1,.welcome h1,.head h1,.top h1,.what,.what b,.cell){line-height:1.22}[lang=hi] .answer h1{font-size:clamp(34px,12vw,54px)}
 .about .pair{margin-top:12px}
+.saybox{display:flex;align-items:center;gap:10px;margin-top:4px}.saybox input{flex:1;min-width:0;margin-top:0!important}.tip{margin-top:6px;font-size:16px;font-weight:400;line-height:1.35;color:var(--soft)}
+.newdish{border-top:1px solid var(--line);border-bottom:0;min-height:52px}

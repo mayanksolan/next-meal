@@ -45,6 +45,19 @@ export function readName(text) {
   t = t.replace(/^(a|an|the) /, '').trim().slice(0, 40);
   return t ? { name: t[0].toUpperCase() + t.slice(1), ...out } : out;
 }
+// Everything said about a dish in one go: "palak paneer, sabji, every two weeks". Any part may be missing.
+export function readDish(text) {
+  let t = flat(text).trim(); const out = {};
+  const often = t.match(/^(.*?) ?\b((?:only |sirf |sirph |just )?(?:every|once|twice|har|weekly|monthly|biweekly|fortnightly|sometimes|rarely|kabhi|on saturdays?|saturdays?|shanivar|in winters?|winters?|sardi|sardiyon|(?:two|three|do|teen|ek|2|3) (?:weeks?|hafte|hafta)|mahine|hafte|weeks?|months?)\b.*)$/);
+  if (often && readOften(often[2])) { t = often[1]; Object.assign(out, readOften(often[2])); }
+  const kind = t.match(/^(.*?) ?\b(?:(?:its|it is|is|which is|hai|for|as) )?(?:an? )?(sabji|sabzi|subji|subzi|sabjee|sabzee|vegetable|dal|daal|lentil|breakfast|nashta|sweet|dessert|meetha|mitha|full lunch|full meal|one pot|on its own|by itself)(?: hai)?$/);
+  if (kind) {
+    out.role = readKind(kind[2]);
+    // "Moong dal" and "lauki ki sabji" are whole names, not a name and a kind.
+    if (!kind[1] || !(/ (ka|ki|ke)$/.test(kind[1]) || (out.role === 'dal' && !/ (its|it is|is|which is|for|as|a) (a )?(dal|daal|lentil)$/.test(t)))) t = kind[1];
+  } else if (readKind(t) === 'dal') out.role = 'dal';
+  return { ...out, ...readName(t) };
+}
 export function traits(name) {
   const w = flat(name).trim().split(' ').map(sound);
   return { veg: findVeg(name, []), like: ['aloo', 'baingan', 'paneer', 'moong', 'masoor', 'jawein', 'paratha'].filter((x) => w.includes(sound(x))) };

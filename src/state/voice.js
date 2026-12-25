@@ -75,4 +75,13 @@ export async function listen(tell = () => {}) {
     try { r.start(); } catch { letGo(); end({ error: 'failed' }); }
   });
 }
+// The same, with a second try when a phone gives up early. `wanted` says whether anyone still waits for it.
+export async function listenWell(tell, wanted) {
+  let r = await listen(tell);
+  // Phones give up after a short silence. Give people a second chance to answer.
+  if (r.error === 'no-speech' && wanted()) r = await listen(tell);
+  // Nothing started. See whether it is the microphone or the speech service, and try once more.
+  if (r.error === 'no-start' && wanted()) { const error = await tryMic(); r = error ? { error } : wanted() ? await listen(tell) : r; }
+  return r;
+}
 export function hush() { latest++; globalThis.speechSynthesis?.cancel(); active?.abort(); active = null; }

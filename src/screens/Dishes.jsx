@@ -7,7 +7,6 @@ import { tr } from '../logic/lang.js';
 import { nameOf } from '../logic/words.js';
 import { describeDish } from '../logic/household.js';
 import { useHousehold } from '../state/hooks.js';
-import { micWorks, startAdding } from '../state/talk.js';
 
 const FILTERS = { all: () => true, dal: isMain, sabji: (d) => d.role === 'sabji', breakfast: (d) => d.role === 'breakfast' };
 const labels = () => ({ all: tr('All', 'सभी'), dal: tr('Dal', 'दाल'), sabji: tr('Sabji', 'सब्ज़ी'), breakfast: tr('Breakfast', 'नाश्ता') });
@@ -26,12 +25,10 @@ function DishRow({ dish, last }) {
 export default function Dishes() {
   const s = useHousehold(), { filter, setFilter, openSheet } = useApp(), tomorrow = addDays(today(), 1), shown = s.dishes.filter((d) => !d.hidden);
   const list = shown.filter(FILTERS[filter]).map((dish) => ({ dish, last: lastMade(s, dish.id, tomorrow) })).sort((a, b) => (a.last ?? NEVER).localeCompare(b.last ?? NEVER));
-  // Asked aloud when the phone can listen, typed when it cannot.
-  const add = () => (micWorks() ? startAdding() : openSheet({ type: 'dish' }));
   return (
     <>
       <header className="top">
-        <div><h1>{tr('Our dishes', 'हमारी डिश')}</h1><a className="round bare white" href="#settings" aria-label={tr('Settings', 'सेटिंग')}><Icon name="gear" /></a><button className="add" onClick={add}><Icon name="plus" />{tr('Add dish', 'डिश जोड़ें')}</button></div>
+        <div><h1>{tr('Our dishes', 'हमारी डिश')}</h1><a className="round bare white" href="#settings" aria-label={tr('Settings', 'सेटिंग')}><Icon name="gear" /></a><button className="add" onClick={() => openSheet({ type: 'dish' })}><Icon name="plus" />{tr('Add dish', 'डिश जोड़ें')}</button></div>
         <div className="chips">
           {Object.entries(labels()).map(([k, label]) => <button key={k} className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{k === 'all' ? `${label} ${shown.length}` : label}</button>)}
         </div>

@@ -23,6 +23,7 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] The mic works on the user's phone; a box to type in when it does not (24 December)
 - [x] Hindi, Hinglish or English, chosen on each phone (24 December). Hinglish is the Hindi text in English letters (`src/logic/hinglish.js` holds the spellings) and is spoken as Hindi. Texts are pairs, `tr('English', 'हिन्दी')`; Hindi speech is understood in `src/logic/hindi.js`, mixed Hindi and English too
 - [x] Adding a dish asks if it is a full meal on its own (24 December)
+- [x] "Add a new dish" on Today. Adding a dish starts with typing and never speaks; a mic beside the name fills the form from one sentence (25 December; mic tested with a pretend one only)
 
 ## Next
 

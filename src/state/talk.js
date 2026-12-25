@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { tiny } from './tiny.js';
 import { save } from './save.js';
 import { go, route } from './route.js';
-import { browserName, canListen, hush, listen, speak, tryMic } from './voice.js';
+import { browserName, canListen, hush, listenWell, speak } from './voice.js';
 import { addDays, breakfast, byId, daysBetween, dishesOn, focusDay, isMain, lastMade, logMeal, lunchDone, awayOn, setAway, soakTonight, suggest } from '../logic/rules.js';
 import { newBreakfast, readMeal, understand } from '../logic/understand.js';
 import { readAlone, readName, readKind, readOften, readYesNo, sameName, withDish } from '../logic/adddish.js';
@@ -25,14 +25,13 @@ let turn = 0, micBlocked = false;
 const quiet = () => { turn++; hush(); };
 
 // ---- Opening and closing ----
-export const micWorks = () => canListen && !micBlocked;
+const micWorks = () => canListen && !micBlocked;
 export const start = inScript(() => {
   micBlocked = false;
   talk.set(EMPTY); go('talk');
   // The suggestion is there to read. Whoever tapped the mic wants to speak, so listen at once.
   propose(focusDay(S(), today()), { silent: true });
 });
-export const startAdding = inScript(() => { talk.set(null); startAdd(); });
 export function leave() { quiet(); }
 export function pause() { quiet(); if (talk.get() && canListen) update({ status: 'idle' }); }
 export function home() { quiet(); go('today'); }
@@ -68,11 +67,7 @@ export async function hear() {
   if (!canListen) return;
   const id = ++turn, tell = ({ on, words }) => { if (id === turn) update(on ? { status: 'listening' } : { hearing: words }); };
   update({ status: 'starting', problem: '', hearing: '' });
-  let r = await listen(tell);
-  // Phones give up after a short silence. Give people a second chance to answer.
-  if (r.error === 'no-speech' && id === turn && route() === 'talk') r = await listen(tell);
-  // Nothing started. See whether it is the microphone or the speech service, and try once more.
-  if (r.error === 'no-start' && id === turn && route() === 'talk') { const error = await tryMic(); r = error ? { error } : id === turn ? await listen(tell) : r; }
+  const r = await listenWell(tell, () => id === turn && route() === 'talk');
   if (id !== turn || route() !== 'talk') return;
   if (r.heard) return answer(r.heard);
   const problem = PROBLEMS[r.error]?.() ?? tr(`Listening stopped (${r.error}). Tap the mic to try again.`, `सुनना रुक गया (${r.error})। माइक फिर दबाइए।`);
