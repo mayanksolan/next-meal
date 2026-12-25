@@ -1,5 +1,6 @@
 // Reads the answers given while adding a dish. Pure functions.
-import { sound, findVeg } from './understand.js';
+import { sound, findVeg, namesOf } from './understand.js';
+import { inHindi } from './hindi.js';
 const flat = (t) => ' ' + t.toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ';
 
 export function readKind(text) {
@@ -50,5 +51,11 @@ export function traits(name) {
 }
 export function sameName(name, dishes) {
   const key = (n) => flat(n).trim().split(' ').map(sound).join(' ');
-  return dishes.find((d) => [d.name, ...d.aka].some((n) => key(n) === key(name)));
+  return dishes.find((d) => namesOf(d).some((n) => key(n) === key(name)));
+}
+// The list with a new dish on it, or with one that had been removed back again.
+export function withDish(s, a, veg = []) {
+  const hi = inHindi(a.name), own = traits(a.name), old = sameName(a.name, s.dishes), id = old?.id ?? 'own-' + Date.now().toString(36);
+  const added = { id, aka: [], ...a, ...(hi && { hi }), hidden: false, veg: [...new Set([...own.veg, ...veg])], like: own.like };
+  return [{ ...s, dishes: old ? s.dishes.map((d) => (d.id === id ? { ...d, ...added, aka: d.aka } : d)) : [...s.dishes, added] }, id];
 }

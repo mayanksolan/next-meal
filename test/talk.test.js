@@ -52,3 +52,26 @@ test('a new dish can be a full meal on its own', () => {
   startAdding(); say('veg biryani', 'sabji', 'on its own', 'every 2 weeks', 'yes'); d = store.get().dishes.at(-1); assert.deepEqual([d.name, d.role], ['Veg biryani', 'full']);
   startAdding(); say('dal fry', 'dal', 'we eat it with a sabji', 'every week', 'no', 'yes'); d = store.get().dishes.at(-1); assert.deepEqual([d.role, d.soak], ['dal', false]);
 });
+test('a breakfast that is not on the list is added and saved with one yes', () => {
+  for (const words of ['today we have aloo gobi sandwich for breakfast', 'breakfast is aloo gobi ka sandwich', 'aaj nashte mein aloo gobi sandwich bana hai', 'आज नाश्ते में आलू गोभी सैंडविच बना है']) {
+    store.set(empty()); say(words); assert.equal(talk.get().title, 'Aloo gobi sandwich?', words); assert.deepEqual(store.get().days, {}); say('yes');
+    const d = store.get().dishes.at(-1); assert.deepEqual([d.name, d.role], ['Aloo gobi sandwich', 'breakfast']); assert.deepEqual(store.get().days[NOW].dishes, [d.id], words);
+    say('undo'); assert.equal(store.get().dishes.length, DISHES.length);
+  }
+  say('breakfast is cornflakes', 'yes'); assert.equal(store.get().dishes.at(-1).name, 'Cornflakes');
+});
+test('aloo sandwich and aloo gobi sandwich are two dishes, also for a family with the old list', () => {
+  const s = empty(); s.dishes.find((d) => d.id === 'sandwich').aka = ['sandwich', 'aloo gobi sandwich']; store.set(s);
+  say('aloo gobi sandwich for breakfast today', 'yes'); const id = store.get().dishes.at(-1).id; assert.notEqual(id, 'sandwich');
+  store.set({ ...store.get(), days: {} }); say('aloo gobi sandwich for breakfast today'); assert.deepEqual(store.get().days[NOW].dishes, [id]);
+  store.set({ ...store.get(), days: {} }); say('aloo sandwich for breakfast today'); assert.deepEqual(store.get().days[NOW].dishes, ['sandwich']);
+  store.set(s); startAdding(); say('aloo gobi sandwich'); assert.doesNotMatch(talk.get().lines[0], /already/);
+});
+test('today\'s breakfast is saved for today even when tomorrow is on screen', () => { say('arhar dal and gobi aloo', 'whats for lunch', 'today breakfast was poha'); assert.ok(store.get().days[NOW].dishes.includes('poha')); });
+test('a new breakfast can be refused, and planned for tomorrow', () => {
+  say('paneer sandwich for breakfast', 'no'); assert.equal(store.get().dishes.length, DISHES.length);
+  say('paneer sandwich for breakfast tomorrow', 'yes'); assert.deepEqual(store.get().extras[TOMORROW].breakfast, [store.get().dishes.at(-1).id]);
+});
+test('"breakfast today" takes any dish by name, then shows what was saved', () => {
+  say('Breakfast today', 'bread omelette'); assert.equal(talk.get().title, 'Bread omelette?'); say('yes', 'Breakfast today'); assert.equal(talk.get().title, 'Bread omelette'); assert.match(talk.get().lines[0], /^Saved for breakfast today/);
+});

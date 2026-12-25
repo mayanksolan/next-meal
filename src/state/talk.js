@@ -6,13 +6,13 @@ import { save } from './save.js';
 import { go, route } from './route.js';
 import { browserName, canListen, hush, listen, speak, tryMic } from './voice.js';
 import { addDays, breakfast, byId, daysBetween, dishesOn, focusDay, isMain, lastMade, logMeal, lunchDone, awayOn, setAway, soakTonight, suggest } from '../logic/rules.js';
-import { understand, readMeal } from '../logic/understand.js';
-import { readAlone, readName, readKind, readOften, readYesNo, traits, sameName } from '../logic/adddish.js';
+import { newBreakfast, readMeal, understand } from '../logic/understand.js';
+import { readAlone, readName, readKind, readOften, readYesNo, sameName, withDish } from '../logic/adddish.js';
 import { ago, nice, today, when } from '../logic/dates.js';
 import { cap, join, low, nameOf, names, vegOf } from '../logic/words.js';
-import { inHindi, roman } from '../logic/hindi.js';
+import { roman } from '../logic/hindi.js';
 import { hindi, inScript, tr } from '../logic/lang.js';
-import { aheadFor, awayText, breakfastDate, commit, howText, kinds, lastText, mealText, neverText, skip, skipBreakfast, whyText } from '../logic/household.js';
+import { aheadFor, awayText, breakfastDate, commit, eatenAt, howText, kinds, lastText, mealText, neverText, skip, skipBreakfast, whyText } from '../logic/household.js';
 
 const S = store.get, dish = (id) => byId(S(), id), dishes = (ids) => ids.map(dish);
 const EMPTY = { said: '', title: '', lines: [], buttons: [], status: 'speaking', proposal: null, pending: null, add: null, problem: '', hearing: '' };
@@ -93,10 +93,12 @@ function propose(date, { silent, ...options } = {}, intro = '') {
 function offerBreakfast(date) {
   const gone = awayText(S(), date, 'breakfast');
   if (gone) return reply(gone, [tr(`For breakfast ${when(date)}. Say a dish if you want to cook instead.`, `${when(date)} के नाश्ते में। घर पर बनाना हो तो डिश बोलिए।`)], { buttons: [done()] });
+  const had = eatenAt(S(), date, 'breakfast');
+  if (had.length) return reply(names(had), [tr(`Saved for breakfast ${when(date)}.`, `${when(date)} के नाश्ते में दर्ज है।`)], { buttons: [done()] });
   const b = breakfast(S(), date);
   if (!b) return reply(tr('No breakfasts yet', 'अभी कोई नाश्ता नहीं है'), [tr('Add some on the Dishes screen.', 'डिश वाली स्क्रीन पर जोड़ें।')]);
   const last = lastMade(S(), b.id, date);
-  return reply(`${nameOf(b)}?`, [tr(`For breakfast ${when(date)}.`, `${when(date)} के नाश्ते में।`), (last ? lastText(daysBetween(last, date)) : neverText()) + tr('.', '।')], { proposal: { date, ids: [b.id], breakfast: true }, buttons: choices() });
+  return reply(`${nameOf(b)}?`, [tr(`For breakfast ${when(date)}.`, `${when(date)} के नाश्ते में।`), (last ? lastText(daysBetween(last, date)) : neverText()) + tr('.', '।'), tr('If it is something else, say its name.', 'कुछ और है तो उसका नाम बोलिए।')], { proposal: { date, ids: [b.id], breakfast: true }, buttons: choices() });
 }
 
 // ---- Saving ----
@@ -144,6 +146,15 @@ function makeWithNew(r, date, meal) {
   const role = /\b(dal|daal)\b/i.test(name) ? 'dal' : ds.every((d) => d.role === 'breakfast') ? 'breakfast' : ds.some((d) => d.role === 'sabji') ? 'dal' : 'sabji';
   return reply(`${names([...ds, { name }])}?`, [tr(`${name} is new. I'll add it as a ${role}.`, `${nameOf({ name })} नई डिश है। इसे ${kinds()[role]} में जोड़ेंगे।`), ...(soak ? [soakFirst(main)] : [])], {
     pending: { type: 'both', request: r, name, role, date, meal }, buttons: [[tr('Yes, save both', 'हाँ, दोनों'), 'yes'], [tr(`Only ${low(ds[0].name)}`, `सिर्फ़ ${nameOf(ds[0])}`), 'no']],
+  });
+}
+
+// A breakfast that is not on the list yet: one question adds it and saves the meal.
+function askNewBreakfast(name, date, meal) {
+  name = cap(name);
+  const lunchToo = /para(n)?tha/i.test(name), at = meal ?? (lunchToo ? undefined : 'breakfast');
+  return reply(`${nameOf({ name })}?`, [tr(`It is not on your list yet. Add it to your breakfasts${at ? ` and save it for ${at === 'breakfast' ? '' : `${at} `}${when(date)}` : ''}?`, `यह अभी आपकी सूची में नहीं है। इसे नाश्ते में जोड़ें${at ? ` और ${when(date)}${at === 'breakfast' ? '' : ` ${mealText(at, true)}`} के लिए दर्ज करें` : ''}?`)], {
+    pending: { type: 'new', date, meal: at, dish: { name, role: 'breakfast', every: 14, ...(lunchToo && { alsoLunch: true }) } }, buttons: [[tr('Yes, add it', 'हाँ, जोड़ें'), 'yes'], [tr('No', 'नहीं'), 'no']],
   });
 }
 
@@ -213,12 +224,6 @@ function addAnswer(heard) {
   if (talk.get().add.role !== 'dal') know({ saturday: false, soak: undefined });
   return askNext();
 }
-// The list with a new dish on it, or with one that had been removed back again.
-function withDish(s, a, veg = []) {
-  const hi = inHindi(a.name), own = traits(a.name), old = sameName(a.name, s.dishes), id = old?.id ?? 'own-' + Date.now().toString(36);
-  const added = { id, aka: [], ...a, ...(hi && { hi }), hidden: false, veg: [...new Set([...own.veg, ...veg])], like: own.like };
-  return [{ ...s, dishes: old ? s.dishes.map((d) => (d.id === id ? { ...d, ...added, aka: d.aka } : d)) : [...s.dishes, added] }, id];
-}
 function finishAdd() {
   const { date, veg, alone, ...known } = talk.get().add, a = { ...known, ...(known.role === 'breakfast' && alone && { alsoLunch: true }) }, [s, id] = withDish(S(), a, veg);
   update({ add: null });
@@ -232,6 +237,12 @@ function answerPending(p, r, heard, date) {
   const now = today();
   if (p.type === 'soak' && r.type === 'make' && r.dishes.every((id) => p.ids.includes(id)) && readYesNo(heard[0])) return saved(now, p.ids);
   if (p.type === 'soak' && ['yes', 'other', 'reject'].includes(r.type)) return saved(r.type === 'yes' ? now : addDays(now, 1), p.ids);
+  if (p.type === 'new' && r.type === 'yes') {
+    const [s, id] = withDish(S(), p.dish);
+    if (p.meal) return saved(p.date, [id], p.meal, s);
+    save(s); return askMeal([id], p.date);
+  }
+  if (p.type === 'new' && ['other', 'reject'].includes(r.type)) return reply(tr('Not added', 'नहीं जोड़ा'), [tr('What was it? Say the dish again.', 'क्या था? डिश फिर से बोलिए।')]);
   if (p.type === 'both' && r.type === 'yes') {
     const [s, id] = withDish(S(), { name: p.name, role: p.role, every: 14 });
     return saved(p.date, [...p.request.dishes, id], p.meal, s);
@@ -251,13 +262,17 @@ function answerPending(p, r, heard, date) {
   return undefined;
 }
 
+// The day a named breakfast is for: the day said, the breakfast on screen, else the next one.
+const morning = (r, now, p) => (r.day ? addDays(now, r.day) : r.now || r.doing ? now : p?.breakfast ? p.date : breakfastDate(S()));
+
 // ---- Requests, by the type `understand` gives them ----
 // Each gets the request, and `at`: today, the day being talked about, and what was proposed.
 const requests = {
   yes: (r, { date, proposal: p }) => (p ? saved(p.date, p.ids, p.breakfast ? 'breakfast' : 'lunch') : propose(date)),
   make(r, { now, date, proposal: p }) {
     // "We are making" and "we made" are about today, whichever day is on screen.
-    const on = r.day ? addDays(now, r.day) : p && !r.doing ? date : now, meal = r.meal ?? (p?.breakfast && on === date ? 'breakfast' : undefined);
+    const early = r.meal === 'breakfast' || (!r.meal && dishes(r.dishes).every((d) => d.role === 'breakfast' && !d.alsoLunch));
+    const on = early ? morning(r, now, p) : r.day ? addDays(now, r.day) : p && !r.doing && !r.now ? date : now, meal = r.meal ?? (p?.breakfast && on === date ? 'breakfast' : undefined);
     return r.more ? makeWithNew(r, on, meal) : make(r.dishes, on, r.day, meal, r.doing);
   },
   other(r, { date, proposal: p }) {
@@ -271,7 +286,8 @@ const requests = {
   reject(r, { date }) { store.set(skip(S(), date, r.dishes)); return propose(date); },
   quick: (r, { date }) => propose(date, { quick: true }),
   due: (r, { date }) => propose(date),
-  breakfast: () => offerBreakfast(breakfastDate(S())),
+  breakfast: (r, { now }) => offerBreakfast(r.now ? now : breakfastDate(S())),
+  newBreakfast: (r, { now, proposal: p }) => askNewBreakfast(r.name, morning(r, now, p), r.meal),
   bought(r, { now, date }) {
     store.set({ ...S(), veg: [...S().veg.filter((v) => !r.veg.includes(v.name)), ...r.veg.map((name) => ({ name, date: now }))] });
     return propose(date, {}, tr(`Good, ${join(r.veg)} at home. `, `अच्छा, ${join(r.veg.map(vegOf))} घर में है। `));
@@ -281,7 +297,7 @@ const requests = {
     return reply(cap(join(r.veg.map(vegOf))), [tr('Marked as finished.', 'खत्म हो गया, लिख लिया।')], { listenNext: false, buttons: [done(), undoIt()] });
   },
   unknownVeg: (r) => reply(`${cap(vegOf(r.name))}?`, [tr(`What do you make with ${r.name}?`, `${vegOf(r.name)} से क्या बनाते हैं?`)], { pending: { type: 'veg', name: r.name } }),
-  newDish: (r, { date }) => startAdd({ name: cap(r.name), date }),
+  newDish: (r, { date, proposal: p }) => p?.breakfast ? askNewBreakfast(r.name, date) : startAdd({ name: cap(r.name), date }),
   away(r, { now, date, proposal: p }) {
     // "We ate out" is about today; "eating out" may answer the suggestion on screen.
     const answers = p && !r.past, on = r.day ? addDays(now, r.day) : answers ? date : now;
@@ -304,7 +320,7 @@ const requests = {
   },
   undo: () => (store.undo() ? reply(tr('Undone', 'वापस ले लिया'), [tr('Your last change was taken back.', 'आपका पिछला बदलाव हटा दिया।')], { listenNext: false, buttons: [done()] }) : reply(tr('Nothing to undo', 'वापस लेने को कुछ नहीं है'), [], { listenNext: false })),
   stop: () => home(),
-  unknown: (r, { proposal, buttons }) => reply(tr("I didn't get that", 'समझ नहीं आया'), [tr('Say a dish, "something else", or "different sabji".', 'कोई डिश बोलिए, या "कुछ और", या "दूसरी सब्ज़ी"।')], { proposal, buttons }),
+  unknown: (r, { date, proposal, buttons, heard }) => proposal?.breakfast && newBreakfast(heard[0]) ? askNewBreakfast(newBreakfast(heard[0]), date) : reply(tr("I didn't get that", 'समझ नहीं आया'), [tr('Say a dish, "something else", or "different sabji".', 'कोई डिश बोलिए, या "कुछ और", या "दूसरी सब्ज़ी"।')], { proposal, buttons }),
 };
 
 // `heard` is what the phone may have heard, best guess first. Buttons send their own words.
@@ -318,5 +334,5 @@ export const answer = inScript((heard, label) => {
   if (heard[0] === 'dishes') { quiet(); return go('dishes'); }
   const now = today(), date = t.proposal?.date ?? focusDay(S(), now), r = understand(heard, S().dishes);
   if (t.pending) { const settled = answerPending(t.pending, r, heard, date); if (settled !== undefined) return settled; }
-  return (requests[r.type] ?? requests.unknown)(r, { now, date, proposal: t.proposal, buttons: t.buttons });
+  return (requests[r.type] ?? requests.unknown)(r, { now, date, proposal: t.proposal, buttons: t.buttons, heard });
 });

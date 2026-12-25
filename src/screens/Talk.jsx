@@ -12,7 +12,7 @@ const statuses = () => ({
   idle: [tr('Tap to talk', 'बोलने के लिए दबाएं'), tr('Or use the buttons', 'या बटन दबाएं')],
   none: [tr('Use the buttons', 'बटन दबाएं'), tr('This browser cannot listen. Try Chrome.', 'यह ब्राउज़र सुन नहीं सकता। Chrome में खोलें।')],
 });
-const IDEAS = [['Something quick', 'कुछ जल्दी वाला'], ['Different sabji', 'दूसरी सब्ज़ी'], ['Different dal', 'दूसरी दाल'], ['Leftovers today', 'आज बचा हुआ'], ['Eating out', 'बाहर खाएंगे'], ['Ordering in', 'खाना मंगवाएंगे'], ['Tell the cook', 'कुक को बताएं']];
+const IDEAS = [['Breakfast today', 'आज का नाश्ता'], ['Something quick', 'कुछ जल्दी वाला'], ['Different sabji', 'दूसरी सब्ज़ी'], ['Different dal', 'दूसरी दाल'], ['Leftovers today', 'आज बचा हुआ'], ['Eating out', 'बाहर खाएंगे'], ['Ordering in', 'खाना मंगवाएंगे'], ['Tell the cook', 'कुक को बताएं']];
 const Chip = ({ text, label = text }) => <button className="chip" onClick={() => answer([text], label)}>{label}</button>;
 
 // For when listening does not work. The mic on the phone's own keyboard can be used here too.

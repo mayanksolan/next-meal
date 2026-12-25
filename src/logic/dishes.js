@@ -34,7 +34,7 @@ export const DISHES = [
   d('poha', 'Poha', 'breakfast', 14, { ahead: true, quick: true }),
   d('jawein-veg', 'Jawein veg', 'breakfast', 14, { ahead: true, like: ['jawein'], aka: ['jawein', 'veg jawein', 'vermicelli', 'seviyan'] }),
   d('jawein-aloo', 'Jawein aloo pyaaz', 'breakfast', 14, { ahead: true, like: ['jawein'], aka: ['jawein aloo'] }),
-  d('sandwich', 'Aloo sandwich', 'breakfast', 14, { aka: ['sandwich', 'aloo gobi sandwich'] }),
+  d('sandwich', 'Aloo sandwich', 'breakfast', 14, { aka: ['sandwich'] }),
   d('bread-pakoda', 'Bread pakoda', 'breakfast', 14, { aka: ['bread pakora'] }),
   d('sooji-halwa', 'Sooji halwa', 'breakfast', 14, { weekend: true, aka: ['suji ka halwa', 'suji halwa'] }),
   d('poori-aloo', 'Poori aloo', 'breakfast', 14, { weekend: true, aka: ['aloo poori', 'poori'] }),
