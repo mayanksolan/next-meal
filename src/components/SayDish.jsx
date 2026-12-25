@@ -12,13 +12,13 @@ const PROBLEMS = {
 const problem = (error) => PROBLEMS[error]?.() ?? tr('I did not catch that. Tap the mic again, or type.', 'समझ नहीं आया। माइक फिर दबाएं, या लिखें।');
 
 // The name box with a mic beside it. The app never speaks here, and listens only after a tap.
-export default function SayDish({ on, fill, children }) {
+export default function SayDish({ on, fill, read = readDish, tip, children }) {
   const [state, setState] = useState('idle'), [note, setNote] = useState(''), turn = useRef(0), words = useRef('');
   useEffect(() => () => { turn.current++; hush(); }, []);
   if (!on || !canListen) return children;
 
   const finish = (heard) => {
-    const got = heard ? readDish(roman(heard)) : {}, useful = Object.keys(got).length > 0;
+    const got = heard ? read(roman(heard)) : {}, useful = Object.keys(got).length > 0;
     if (useful) fill(got);
     setState('idle'); setNote(useful ? tr('Filled in. Check it, then save.', 'भर दिया। देखकर सेव करें।') : problem());
   };
@@ -32,7 +32,7 @@ export default function SayDish({ on, fill, children }) {
     if (r.heard) return finish(r.heard[0]);
     setState('idle'); setNote(problem(r.error));
   }
-  const help = { idle: tr('Type the name. Or tap the mic and say it, like “palak paneer, sabji, every two weeks”.', 'नाम लिखें। या माइक दबाकर बोलें, जैसे “पालक पनीर, सब्ज़ी, हर हफ़्ते”।'), starting: tr('Getting ready…', 'तैयार हो रहे हैं…'), listening: tr('Listening. Say the dish.', 'सुन रहे हैं। डिश बोलें।') };
+  const help = { idle: tip ?? tr('Type the name. Or tap the mic and say it, like “palak paneer, sabji, every two weeks”.', 'नाम लिखें। या माइक दबाकर बोलें, जैसे “पालक पनीर, सब्ज़ी, हर हफ़्ते”।'), starting: tr('Getting ready…', 'तैयार हो रहे हैं…'), listening: tr('Listening. Say the dish.', 'सुन रहे हैं। डिश बोलें।') };
   return (
     <>
       <div className={`saybox ${state}`}>{children}<RoundButton type="button" icon="mic" className="mic" label={state === 'idle' ? tr('Say it instead', 'बोलकर भरें') : tr('Stop listening', 'सुनना बंद करें')} onClick={tap} /></div>

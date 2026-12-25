@@ -140,7 +140,7 @@ function one(text, dishes) {
   if (has(t, / (quick|fast|easy|jaldi) /)) return r('quick');
   if (has(t, / (cook|bhaiya|didi) /) && has(t, / (tell|summary|say|batao) /)) return r('cook');
   if (has(t, / (else|another|different|other|change|aur|next) /)) return { sure, value: has(t, / (sabji|sabzi|subji|subzi|vegetable) /) ? { type: 'other', role: 'sabji' } : has(t, / (dal|daal|dahl|doll) /) ? { type: 'other', role: 'dal' } : { type: 'other' } };
-  if (has(t, / (breakfast|nashta|nashte) /)) return r('breakfast', { ...now });
+  if (has(t, / (breakfast|nashta|nashte) /)) return r('breakfast', { ...(day && { day }), ...now });
   if (has(t, / (due|kya|what|whats|lunch|suggest) /)) return r('due');
   const m = t.match(/ (?:make|made|making|cook) (?:some |a |the )?([a-z]+(?: [a-z]+){0,3}) $/);
   if (m && !words(m[1]).every((w) => PLAIN.has(w))) return r('newDish', { name: m[1].replace(/ (today|tomorrow|yesterday)$/, '') });

@@ -54,7 +54,7 @@ Anyone in a family can add people; only the person who started it can remove oth
 
 Mockups: "Your mix" on the Next Meal mockups canvas.
 
-- Today: tear-off page with lunch, a breakfast line (today's until noon or until lunch is saved, then tomorrow's), buttons to add a dish and add family, and the days around today below (three before, today across the middle, three after).
+- Today: tear-off page with lunch, a breakfast line that can be accepted, swapped, or said or typed. Everything is about today until 5 pm, saved or not, and about the next day after that (the family does not discuss tomorrow earlier), buttons to add a dish and add family, and the days around today below (three before, today across the middle, three after).
 - Week: Monday to Sunday in large text, with buttons for the week before and after. Future weeks are forecasts that rearrange, except dishes a person pinned to a day.
 - Month (called Cooked in the mockups): full month calendar with breakfast below a line in each day, also opened from Today and Week. Tapping a day opens its week in large text.
 - Dishes: all dishes, longest wait first, overdue ones marked.

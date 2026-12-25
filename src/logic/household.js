@@ -1,9 +1,11 @@
 // What the screens and the conversation both need: reading a day, and changing one.
 // Every function takes the saved household `s` and returns text or a changed copy.
-import { addDays, daysBetween, forecast, breakfast, breakfasts, breakfastDay, dishesOn, mealOf, lunchDone, isCookDay, byId, logMeal, awayOn, setAway, clearAway } from './rules.js';
-import { ago, today, when } from './dates.js';
+import { addDays, daysBetween, forecast, breakfast, breakfasts, breakfastDay, dishesOn, EVENING, focusDay, lunchDay, soakTonight, mealOf, lunchDone, isCookDay, byId, logMeal, awayOn, setAway, clearAway } from './rules.js';
+import { ago, clock, today, when } from './dates.js';
 import { tr } from './lang.js';
-import { low, nameOf, names, vegOf } from './words.js';
+import { sameName, withDish } from './adddish.js';
+import { isHindi, romanName } from './hindi.js';
+import { cap, low, nameOf, names, vegOf } from './words.js';
 
 export const HOW = ['out', 'order'];
 export const howText = (how, past) => ({ out: past ? tr('Ate out', 'बाहर खाया') : tr('Eating out', 'बाहर खाएंगे'), order: tr('Food delivered', past ? 'खाना मंगवाया' : 'खाना मंगवाएंगे') })[how] ?? '';
@@ -22,18 +24,24 @@ export function whyText(why) {
   return why.veg ? `${made}, ${tr(`${why.veg} is at home`, `${vegOf(why.veg)} घर में है`)}` : made;
 }
 export const eatenAt = (s, date, meal) => dishesOn(s, date).filter((d) => mealOf(s, date, d) === meal);
-export const breakfastDate = (s) => breakfastDay(s, today(), new Date().getHours());
+export const evening = () => clock.hour() >= EVENING;
+export const breakfastDate = () => breakfastDay(today(), clock.hour());
+export const lunchDate = (s) => lunchDay(s, today(), clock.hour());
+export const ideaDate = (s) => focusDay(s, today(), clock.hour());
+export const soakNext = (s) => soakTonight(s, today(), evening());
+// The lunch saved for a day: its dishes, leftovers, or how it was eaten out.
+export const lunchText = (s, d) => [awayText(s, d, 'lunch'), s.days[d]?.leftovers && tr('Leftovers', 'बचा हुआ खाना'), names(eatenAt(s, d, 'lunch'))].filter(Boolean).join(', ');
 // Something quick for the cook to make ahead, unless that breakfast is not eaten at home.
 export const aheadFor = (s, date) => (awayOn(s, date, 'breakfast') ? null : breakfast(s, date, true));
 
-// Suggested lunches by day, from today to `end`.
+// Suggested lunches by day, from today to `end`. In the evening, today's is no longer a suggestion.
 export function lunchPlan(s, end) {
-  const now = today();
+  const now = evening() ? addDays(today(), 1) : today();
   return new Map(end < now ? [] : forecast(s, now, daysBetween(now, end) + 1).map((x) => [x.date, x]));
 }
 // Breakfast names by day: saved ones first, then suggestions from the day Today is talking about.
 export function breakfastPlan(s, from, end) {
-  const start = breakfastDate(s), map = new Map();
+  const start = breakfastDate(), map = new Map();
   for (let d = from; d <= end && d < start; d = addDays(d, 1)) map.set(d, [...eatenAt(s, d, 'breakfast').map(nameOf), awayText(s, d, 'breakfast')].filter(Boolean));
   if (end >= start) for (const x of breakfasts(s, start, daysBetween(start, end) + 1)) map.set(x.date, x.away ? [awayText(s, x.date, 'breakfast')] : x.dishes.map(nameOf));
   return map;
@@ -92,6 +100,12 @@ export const commitText = (s, date, ids) => {
   return tr(`${what} ${later ? 'planned' : 'saved'} for ${when(date)}`, `${when(date)} के लिए ${what} ${later ? 'तय' : 'दर्ज'}`);
 };
 
+// The list with a breakfast that was typed or said, and its id.
+export function withBreakfast(s, typed) {
+  const name = isHindi(typed) ? cap(romanName(typed)) : cap(typed), same = s.dishes.find((d) => nameOf(d) === typed) ?? sameName(name, s.dishes);
+  if (same && !same.hidden) return [s, same.id];
+  return withDish(s, { name, role: 'breakfast', every: 14, ...(isHindi(typed) && { hi: typed }) });
+}
 // Replaces a whole day with what was ticked. `picks` and `away` map a meal to its choice.
 export function saveDay(s, date, { picks = {}, away = {}, leftovers = false }) {
   const mark = (x) => Object.entries(away).reduce((a, [meal, how]) => setAway(a, date, meal, how), x), clean = { ...s, away: without(s.away, date), pins: without(s.pins, date) };

@@ -26,6 +26,7 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] "Add a new dish" on Today. Adding a dish starts with typing and never speaks; a mic beside the name fills the form from one sentence (25 December; mic tested with a pretend one only)
 - [x] A gear icon for Settings, on Today and Dishes, and "Add family" on Today, which opens the family list by itself (25 December). "Send the link" adds the email that is typed first
 - [x] Today shows three days before and after today in bigger boxes, instead of two full weeks (25 December)
+- [x] Today moves on to tomorrow at 5 pm, not when lunch is saved; breakfast can be said, typed or picked (25 December)
 
 ## Next
 

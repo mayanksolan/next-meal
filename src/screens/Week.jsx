@@ -7,7 +7,7 @@ import { addDays, isCookDay, lunchDone, weekday } from '../logic/rules.js';
 import { dayNum, monday, nice, shortDay, today } from '../logic/dates.js';
 import { tr } from '../logic/lang.js';
 import { low, nameOf } from '../logic/words.js';
-import { breakfastPlan, describeDay, lunchPlan, skip } from '../logic/household.js';
+import { breakfastPlan, describeDay, evening, lunchPlan, skip } from '../logic/household.js';
 import { save } from '../state/save.js';
 import { useHousehold } from '../state/hooks.js';
 
@@ -56,7 +56,7 @@ export default function Week() {
       <FullMonthButton date={from} />
       <main className="sheet">
         {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => (
-          d === now && !lunchDone(s, d) && isCookDay(s, d) ? <TodayCard key={d} date={d} early={mornings.get(d) ?? []} /> : <Day key={d} date={d} lunches={lunches} mornings={mornings} />
+          d === now && !evening() && !lunchDone(s, d) && isCookDay(s, d) ? <TodayCard key={d} date={d} early={mornings.get(d) ?? []} /> : <Day key={d} date={d} lunches={lunches} mornings={mornings} />
         ))}
       </main>
       <Tabs current="week" />

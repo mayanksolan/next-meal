@@ -23,6 +23,7 @@ globalThis.SpeechRecognition = class {
 globalThis.location = { hash: '#talk' };
 const { limits } = await import('../src/state/voice.js');
 const store = await import('../src/state/store.js'), { answer, hear, start, talk } = await import('../src/state/talk.js');
+(await import('../src/logic/dates.js')).clock.hour = () => 10;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('tapping the mic listens at once, without speaking first', async () => {

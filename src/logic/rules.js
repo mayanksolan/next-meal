@@ -118,17 +118,22 @@ export function breakfasts(s, from, count) {
   });
 }
 
-// Which day's breakfast to talk about: today's in the morning, tomorrow's after that.
-export const breakfastDay = (s, today, hour) => (hour >= 12 || lunchDone(s, today) ? addDays(today, 1) : today);
+// Nobody decides tomorrow's food before the evening. Until this hour every screen stays on today.
+export const EVENING = 17;
+export const breakfastDay = (today, hour) => (hour >= EVENING ? addDays(today, 1) : today);
 
 export function nextCookDay(s, date) {
   for (let i = 1; i <= 7; i++) if (isCookDay(s, addDays(date, i)) && !awayOn(s, addDays(date, i), 'lunch')) return addDays(date, i);
   return addDays(date, 1);
 }
-export const focusDay = (s, today) => (isCookDay(s, today) && !lunchDone(s, today) ? today : nextCookDay(s, today));
+// The lunch the Today screen is about.
+export const lunchDay = (s, today, hour) => (hour >= EVENING ? nextCookDay(s, today) : today);
+// The next lunch that can still be decided, for someone who asks for an idea.
+export const focusDay = (s, today, hour = 0) => (hour < EVENING && isCookDay(s, today) && !lunchDone(s, today) ? today : nextCookDay(s, today));
 
-export function soakTonight(s, today) {
-  const next = forecast(s, today, 2)[1];
+// `over`: lunch time has passed, so a suggestion nobody saved for today no longer counts.
+export function soakTonight(s, today, over = false) {
+  const next = over ? forecast(s, addDays(today, 1), 1)[0] : forecast(s, today, 2)[1];
   return next?.main?.soak ? next.main : null;
 }
 

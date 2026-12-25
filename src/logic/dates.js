@@ -12,6 +12,8 @@ export const today = () => {
   const n = new Date();
   return [n.getFullYear(), n.getMonth() + 1, n.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
 };
+// The hour, in one place so the tests can choose it.
+export const clock = { hour: () => new Date().getHours() };
 export const dayNum = (d) => Number(d.slice(8));
 export const monthName = (d) => tr(MONTHS, MONTHS_HI)[Number(d.slice(5, 7)) - 1];
 export const nice = (d) => `${dayNum(d)} ${monthName(d)}`;

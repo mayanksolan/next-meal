@@ -2,10 +2,8 @@ import { Fragment } from 'react';
 import { awayOn, dishesOn, isMain, mealOf, suggest } from '../logic/rules.js';
 import { dayName, nice, today, when } from '../logic/dates.js';
 import { tr } from '../logic/lang.js';
-import { cap, nameOf } from '../logic/words.js';
-import { sameName, withDish } from '../logic/adddish.js';
-import { isHindi, romanName } from '../logic/hindi.js';
-import { HOW, howText, saveDay } from '../logic/household.js';
+import { nameOf } from '../logic/words.js';
+import { HOW, howText, saveDay, withBreakfast } from '../logic/household.js';
 import { save } from '../state/save.js';
 import { useHousehold } from '../state/hooks.js';
 
@@ -27,13 +25,6 @@ function tickedNow(s, date) {
   return new Set([...[main, sabji].filter(Boolean).map((d) => `${d.id}|lunch`), ...planned]);
 }
 
-// The list with a breakfast that was typed in, and its id.
-function withTyped(s, typed) {
-  const name = isHindi(typed) ? cap(romanName(typed)) : cap(typed), same = sameName(name, s.dishes);
-  if (same && !same.hidden) return [s, same.id];
-  return withDish(s, { name, role: 'breakfast', every: 14, ...(isHindi(typed) && { hi: typed }) });
-}
-
 // What was eaten on a day, or what is planned for it.
 export default function DaySheet({ date, close }) {
   const s = useHousehold(), future = date > today(), ticked = tickedNow(s, date);
@@ -51,7 +42,7 @@ export default function DaySheet({ date, close }) {
     const form = new FormData(e.currentTarget), picks = {}, away = {};
     for (const v of form.getAll('dish')) { const [id, meal] = read(v); (picks[meal] ??= []).push(id); }
     for (const v of form.getAll('away')) { const [how, meal] = read(v); away[meal] = how; }
-    const typed = form.get('new').trim(), [list, id] = typed ? withTyped(s, typed) : [s];
+    const typed = form.get('new').trim(), [list, id] = typed ? withBreakfast(s, typed) : [s];
     if (id) { picks.breakfast = [...new Set([...(picks.breakfast ?? []), id])]; delete away.breakfast; }
     close();
     save(saveDay(list, date, { picks, away, leftovers: form.has('leftovers') }), tr(`${future ? 'Plan changed' : 'Saved'} for ${when(date)}`, `${when(date)} के लिए ${future ? 'बदल गया' : 'दर्ज हो गया'}`));

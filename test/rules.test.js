@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DISHES, SETTINGS } from '../src/logic/dishes.js';
 import { migrate } from '../src/logic/migrate.js';
-import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, breakfasts, awayOn, setAway, clearAway, nextCookDay } from '../src/logic/rules.js';
+import { suggest, forecast, breakfast, focusDay, addDays, lastMade, logMeal, soakTonight, lunchDone, mealOf, byId, breakfastDay, lunchDay, breakfasts, awayOn, setAway, clearAway, nextCookDay } from '../src/logic/rules.js';
 
 const state = (log = {}, more = {}) => ({ dishes: structuredClone(DISHES), settings: SETTINGS, days: log, pins: {}, skips: {}, veg: [], ...more });
 const on = (...ids) => ({ dishes: ids });
@@ -54,8 +54,8 @@ test('dinner sits beside breakfast and lunch without replacing them', () => {
   s = logMeal(s, WED, ['rajma'], false, 'dinner'); assert.deepEqual(s.days[WED].dishes, ['poha', 'arhar', 'gobi-aloo', 'rajma']);
 });
 test('breakfast is for today in the morning and tomorrow afterwards', () => {
-  assert.equal(breakfastDay(state(), WED, 8), WED); assert.equal(breakfastDay(state(), WED, 12), addDays(WED, 1));
-  assert.equal(breakfastDay(state({ [WED]: on('arhar') }), WED, 9), addDays(WED, 1)); assert.equal(breakfastDay(state({ [WED]: on('poha') }), WED, 9), WED);
+  assert.equal(breakfastDay(WED, 8), WED); assert.equal(breakfastDay(WED, 16), WED);
+  assert.equal(breakfastDay(WED, 17), addDays(WED, 1));
 });
 test('the calendar starts with the same breakfast as the suggestion and does not repeat it next day', () => {
   const s = state(), f = breakfasts(s, WED, 14); assert.equal(f.length, 14); assert.equal(f[0].dishes[0].id, breakfast(s, WED).id);
@@ -156,3 +156,8 @@ test('Friday says to soak for Saturday', () => assert.equal(soakTonight(state(),
 test('hidden dishes are never suggested', () => { const s = state(); s.dishes.forEach((x) => { if (x.role === 'dal') x.hidden = x.id !== 'sab-dal'; }); assert.equal(suggest(s, WED).main.id, 'sab-dal'); });
 test('no dishes at all does not crash', () => { const s = { ...state(), dishes: [] }; assert.equal(suggest(s, WED).main, null); assert.equal(breakfast(s, WED), null); });
 test('last made ignores days after the one asked about', () => assert.equal(lastMade(state({ [SAT]: on('rajma') }), 'rajma', WED), null));
+test('lunch stays on today until 5 pm, saved or not, and then moves on', () => {
+  const saved = state({ [WED]: on('arhar') });
+  for (const s of [state(), saved]) { assert.equal(lunchDay(s, WED, 16), WED); assert.equal(lunchDay(s, WED, 17), addDays(WED, 1)); }
+  assert.equal(lunchDay(state(), SUN, 12), SUN); assert.equal(focusDay(state(), WED, 18), addDays(WED, 1)); assert.equal(focusDay(saved, WED, 13), addDays(WED, 1));
+});
