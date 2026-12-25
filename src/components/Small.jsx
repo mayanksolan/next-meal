@@ -26,7 +26,7 @@ export function AddRow() {
   const { openSheet } = useApp(), { step } = useFamily();
   return (
     <div className="addrow">
-      <button className="tomonth newdish" onClick={() => openSheet({ type: 'dish' })}><Icon name="plus" />{tr('Add a new dish', 'नई डिश जोड़ें')}</button>
+      <button className="add" onClick={() => openSheet({ type: 'dish' })}><Icon name="plus" />{tr('Add a new dish', 'नई डिश जोड़ें')}</button>
       {step === 'in' && <a className="tomonth" href="#family"><Icon name="family" />{tr('Add family', 'परिवार जोड़ें')}</a>}
     </div>
   );

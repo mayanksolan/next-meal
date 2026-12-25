@@ -72,7 +72,7 @@ summary.group{cursor:pointer;min-height:48px;align-content:center}.group:empty{d
 [lang=hi] :is(h1,h2,h3,.dish h2,.answer h1,.welcome h1,.head h1,.top h1,.what,.what b,.cell){line-height:1.22}[lang=hi] .answer h1{font-size:clamp(34px,12vw,54px)}
 .about .pair{margin-top:12px}
 .saybox{display:flex;align-items:center;gap:10px;margin-top:4px}.saybox input{flex:1;min-width:0;margin-top:0!important}.tip{margin-top:6px;font-size:16px;font-weight:400;line-height:1.35;color:var(--soft)}
-.addrow{display:flex;border-top:1px solid var(--line)}.addrow>*{flex:1;min-height:56px;padding:4px 6px;border-bottom:0;line-height:1.15;text-decoration:none}.addrow>*+*{border-left:1px solid var(--line)}
+.addrow{padding:14px 18px 6px;border-top:1px solid var(--line)}.addrow .add{width:100%;min-height:54px;justify-content:center;padding:4px 16px;border-radius:28px;font-size:19px}.addrow .tomonth{margin-top:4px;border:0;text-decoration:none}
 .brand.home{align-items:center;padding:10px 8px 4px 18px;gap:8px}.brand.home span{margin-left:auto}
 /* Our own arrow: the browser puts its one right at the edge. */
 .field select{appearance:none;padding-right:46px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2341544c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/20px}
