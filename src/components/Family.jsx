@@ -14,11 +14,23 @@ async function sendLink(name) {
 export default function Family() {
   const { step, family, person } = useFamily(), [problem, setProblem] = useState(''), [asking, setAsking] = useState(null);
   if (step !== 'in') return null;
-  async function add(e) {
-    e.preventDefault();
-    const form = e.currentTarget, email = new FormData(form).get('email'), wrong = await addPerson(email);
+  // Both buttons add the email that is typed. Sending the link without adding it would leave that person out.
+  async function add(form) {
+    const wrong = await addPerson(new FormData(form).get('email'));
     setProblem(wrong);
-    if (!wrong) { form.reset(); showToast(tr(`${email.trim().toLowerCase()} added. Now send them the link.`, `${email.trim().toLowerCase()} जुड़ गए। अब उन्हें लिंक भेजें।`)); }
+    if (!wrong) form.reset();
+    return !wrong;
+  }
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget, email = new FormData(form).get('email').trim().toLowerCase();
+    if (await add(form)) showToast(tr(`${email} added. Now send them the link.`, `${email} जुड़ गए। अब उन्हें लिंक भेजें।`));
+  }
+  async function send(e) {
+    const { form } = e.currentTarget, email = new FormData(form).get('email').trim().toLowerCase();
+    if (family.emails.includes(email)) form.reset();
+    else if (email && !(await add(form))) return;
+    sendLink(family.name);
   }
   return (
     <section className="family" aria-labelledby="family">
@@ -33,10 +45,10 @@ export default function Family() {
           </li>
         ))}
       </ul>
-      <form onSubmit={add} noValidate>
+      <form onSubmit={submit} noValidate>
         <label className="field">{tr('Add someone by their Google email', 'किसी को उनके Google ईमेल से जोड़ें')}<input name="email" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" aria-describedby="wrong" onInput={() => setProblem('')} /></label>
         <p id="wrong" role="alert" className="problem">{problem}</p>
-        <div className="pair"><button className="btn">{tr('Add', 'जोड़ें')}</button><button className="btn line" type="button" onClick={() => sendLink(family.name)}>{tr('Send the link', 'लिंक भेजें')}</button></div>
+        <div className="pair"><button className="btn">{tr('Add', 'जोड़ें')}</button><button className="btn line" type="button" onClick={send}>{tr('Send the link', 'लिंक भेजें')}</button></div>
       </form>
       <button className="link" onClick={signOut}>{tr('Sign out on this phone', 'इस फ़ोन पर साइन आउट करें')}</button>
     </section>

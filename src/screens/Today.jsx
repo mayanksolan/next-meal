@@ -1,11 +1,11 @@
 import { useApp } from '../AppContext.jsx';
 import Breakfast from '../components/Breakfast.jsx';
-import Calendar from '../components/Calendar.jsx';
+import { DaysAround } from '../components/Calendar.jsx';
 import Lunch from '../components/Lunch.jsx';
 import { AddRow, FullMonthButton, GearLink, Holes } from '../components/Small.jsx';
 import Tabs from '../components/Tabs.jsx';
-import { addDays, dishesOn, focusDay, isCookDay, lunchDone, soakTonight } from '../logic/rules.js';
-import { dayName, dayNum, monday, nice, today, when } from '../logic/dates.js';
+import { dishesOn, focusDay, isCookDay, lunchDone, soakTonight } from '../logic/rules.js';
+import { dayName, dayNum, nice, today, when } from '../logic/dates.js';
 import { tr } from '../logic/lang.js';
 import { low, nameOf, names } from '../logic/words.js';
 import { awayText } from '../logic/household.js';
@@ -39,8 +39,8 @@ export default function Today() {
       {Object.keys(s.days).length === 0 && (
         <section className="hint">{tr('Suggestions get better once the app knows what you ate lately.', 'ऐप को पता चले कि हाल में क्या खाया, तो सुझाव बेहतर होंगे।')}<button className="btn" onClick={() => goToWeek(-1)}>{tr("Add last week's meals", 'पिछले हफ़्ते का खाना जोड़ें')}</button></section>
       )}
-      <section className="cal" aria-label={tr('Last week and this week', 'पिछला और यह हफ़्ता')}>
-        <Calendar from={addDays(monday(now), -7)} count={14} />
+      <section className="cal" aria-label={tr('Three days before and after today', 'आज से तीन दिन पहले और बाद')}>
+        <DaysAround />
         <FullMonthButton date={now} />
       </section>
       <Tabs current="today" />

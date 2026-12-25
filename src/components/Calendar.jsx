@@ -24,26 +24,40 @@ function look(d, now, meals, month) {
   return month && monthName(d) !== month ? 'out' : '';
 }
 
-// `count` days from a Monday. `month` greys out days of other months.
-export default function Calendar({ from, count, month }) {
+// A box for each of `count` days. Tapping one opens its week. `named` puts the weekday beside the number.
+function Days({ from, count, month, named }) {
   const s = useHousehold(), { openWeek } = useApp(), now = today(), end = addDays(from, count - 1);
   const lunches = lunchPlan(s, end), mornings = breakfastPlan(s, from, end);
+  return Array.from({ length: count }, (_, i) => {
+    const d = addDays(from, i), meals = mealsOn(s, d, lunches.get(d)), early = mornings.get(d) ?? [];
+    return (
+      <button key={d} className={`cell ${look(d, now, meals, month)}`} onClick={() => openWeek(d)} aria-label={`${tr(`Week of ${nice(d)}`, `${nice(d)} का हफ़्ता`)}. ${meals.join(', ')}${early.length ? `. ${tr('Breakfast', 'नाश्ता')}: ${early.join(', ')}` : ''}`}>
+        <b>{dayNum(d)}{named && <small>{d === now ? tr('Today', 'आज') : shortDay(weekday(d))}</small>}</b>
+        {meals.map((m, k) => <span key={k}>{low(m)}</span>)}
+        {early.length > 0 && <span className="early">{early.map(low).join(', ')}</span>}
+      </button>
+    );
+  });
+}
+function BreakfastKey({ from, count }) {
+  const s = useHousehold();
+  return [...breakfastPlan(s, from, addDays(from, count - 1)).values()].some((x) => x.length) && <p className="key">{tr('Breakfast is below the line.', 'लाइन के नीचे नाश्ता है।')}</p>;
+}
+
+// `count` days from a Monday. `month` greys out days of other months.
+export default function Calendar({ from, count, month }) {
   return (
     <>
       <div className="grid">
         {WEEKDAYS.map((d) => <span key={d} className={d === 0 ? 'sun' : ''}>{shortDay(d)}</span>)}
-        {Array.from({ length: count }, (_, i) => {
-          const d = addDays(from, i), meals = mealsOn(s, d, lunches.get(d)), early = mornings.get(d) ?? [];
-          return (
-            <button key={d} className={`cell ${look(d, now, meals, month)}`} onClick={() => openWeek(d)} aria-label={`${tr(`Week of ${nice(d)}`, `${nice(d)} का हफ़्ता`)}. ${meals.join(', ')}${early.length ? `. ${tr('Breakfast', 'नाश्ता')}: ${early.join(', ')}` : ''}`}>
-              <b>{dayNum(d)}</b>
-              {meals.map((m, k) => <span key={k}>{low(m)}</span>)}
-              {early.length > 0 && <span className="early">{early.map(low).join(', ')}</span>}
-            </button>
-          );
-        })}
+        <Days from={from} count={count} month={month} />
       </div>
-      {[...mornings.values()].some((x) => x.length) && <p className="key">{tr('Breakfast is below the line.', 'लाइन के नीचे नाश्ता है।')}</p>}
+      <BreakfastKey from={from} count={count} />
     </>
   );
+}
+// The three days before today, today across the middle, and the three days after.
+export function DaysAround() {
+  const from = addDays(today(), -3);
+  return <><div className="grid around"><Days from={from} count={7} named /></div><BreakfastKey from={from} count={7} /></>;
 }
