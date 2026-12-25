@@ -32,7 +32,7 @@ function Choose({ person, families, busy }) {
       <h1>{families.length ? tr('Open your family', 'अपना परिवार खोलें') : tr('Join your family, or start one', 'परिवार से जुड़ें, या नया शुरू करें')}</h1>
       {families.length > 0
         ? <div className="choices">{families.map((f) => <button key={f.id} className="btn" onClick={() => join(f.id)}>{tr(`Open ${f.name}`, `${f.name} खोलें`)}</button>)}</div>
-        : <p>{tr('To join, ask someone in your family to open Settings in Next Meal and add', 'जुड़ने के लिए परिवार में किसी से कहें कि Next Meal की सेटिंग खोलकर')} <b>{person.email}</b>{tr('. Your family will then appear here.', ' जोड़ दें। फिर आपका परिवार यहाँ दिखेगा।')}</p>}
+        : <p>{tr('To join, ask someone in your family to tap “Add family” in Next Meal and add', 'जुड़ने के लिए परिवार में किसी से कहें कि Next Meal में “परिवार जोड़ें” दबाकर')} <b>{person.email}</b>{tr('. Your family will then appear here.', ' जोड़ दें। फिर आपका परिवार यहाँ दिखेगा।')}</p>}
       <div className="pair"><button className={`btn ${families.length ? 'line' : ''}`} onClick={() => setStarting(true)}>{tr('Start a new family', 'नया परिवार शुरू करें')}</button></div>
       <button className="link" onClick={signOut}>{tr('Use another Google account', 'दूसरा Google अकाउंट चुनें')}</button>
     </>

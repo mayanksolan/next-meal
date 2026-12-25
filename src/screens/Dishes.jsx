@@ -1,5 +1,6 @@
 import { useApp } from '../AppContext.jsx';
 import Icon from '../components/Icon.jsx';
+import { GearLink } from '../components/Small.jsx';
 import Tabs from '../components/Tabs.jsx';
 import { addDays, daysBetween, isMain, lastMade } from '../logic/rules.js';
 import { ago, today } from '../logic/dates.js';
@@ -28,7 +29,7 @@ export default function Dishes() {
   return (
     <>
       <header className="top">
-        <div><h1>{tr('Our dishes', 'हमारी डिश')}</h1><a className="round bare white" href="#settings" aria-label={tr('Settings', 'सेटिंग')}><Icon name="gear" /></a><button className="add" onClick={() => openSheet({ type: 'dish' })}><Icon name="plus" />{tr('Add dish', 'डिश जोड़ें')}</button></div>
+        <div><h1>{tr('Our dishes', 'हमारी डिश')}</h1><GearLink /><button className="add" onClick={() => openSheet({ type: 'dish' })}><Icon name="plus" />{tr('Add dish', 'डिश जोड़ें')}</button></div>
         <div className="chips">
           {Object.entries(labels()).map(([k, label]) => <button key={k} className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{k === 'all' ? `${label} ${shown.length}` : label}</button>)}
         </div>

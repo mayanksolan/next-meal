@@ -9,7 +9,8 @@ const SHAPES = {
   list: <path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" />,
   check: <path d="M5 12l5 5 9-10" />,
   plus: <path d="M12 5v14M5 12h14" />,
-  gear: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.5" /><circle cx="9" cy="17" r="2.5" /></>,
+  gear: <><path d="M10.4 5.4L10.5 2.5L13.5 2.5L13.6 5.4L15.5 6.2L17.6 4.2L19.8 6.4L17.8 8.5L18.6 10.4L21.5 10.5L21.5 13.5L18.6 13.6L17.8 15.5L19.8 17.6L17.6 19.8L15.5 17.8L13.6 18.6L13.5 21.5L10.5 21.5L10.4 18.6L8.5 17.8L6.4 19.8L4.2 17.6L6.2 15.5L5.4 13.6L2.5 13.5L2.5 10.5L5.4 10.4L6.2 8.5L4.2 6.4L6.4 4.2L8.5 6.2z" /><circle cx="12" cy="12" r="2.8" /></>,
+  family: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0M19 8v6M16 11h6" /></>,
 };
 export default function Icon({ name }) {
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">{SHAPES[name]}</svg>;

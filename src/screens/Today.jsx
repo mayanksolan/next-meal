@@ -2,7 +2,7 @@ import { useApp } from '../AppContext.jsx';
 import Breakfast from '../components/Breakfast.jsx';
 import Calendar from '../components/Calendar.jsx';
 import Lunch from '../components/Lunch.jsx';
-import { FullMonthButton, Holes, NewDishButton } from '../components/Small.jsx';
+import { AddRow, FullMonthButton, GearLink, Holes } from '../components/Small.jsx';
 import Tabs from '../components/Tabs.jsx';
 import { addDays, dishesOn, focusDay, isCookDay, lunchDone, soakTonight } from '../logic/rules.js';
 import { dayName, dayNum, monday, nice, today, when } from '../logic/dates.js';
@@ -24,7 +24,7 @@ export default function Today() {
   const s = useHousehold(), { goToWeek } = useApp(), now = today(), date = focusDay(s, now), weekdayName = dayName(date), day = when(date) === weekdayName ? nice(date) : when(date), soak = lunchDone(s, now) ? soakTonight(s, now) : null;
   return (
     <>
-      <header className="brand"><b>Next Meal</b><span lang={tr('hi-Latn', 'hi')}>{tr('Aaj kya banega?', 'आज क्या बनेगा?')}</span></header>
+      <header className="brand home"><b>Next Meal</b><span lang={tr('hi-Latn', 'hi')}>{tr('Aaj kya banega?', 'आज क्या बनेगा?')}</span><GearLink /></header>
       <main className="pad">
         <Holes />
         <div className="today">
@@ -34,7 +34,7 @@ export default function Today() {
           {soak && <p className="note"><b>{tr('Tonight', 'आज रात')}:</b> {tr(`soak ${low(soak.name)}.`, `${nameOf(soak)} भिगो दें।`)}</p>}
         </div>
         <Breakfast />
-        <NewDishButton />
+        <AddRow />
       </main>
       {Object.keys(s.days).length === 0 && (
         <section className="hint">{tr('Suggestions get better once the app knows what you ate lately.', 'ऐप को पता चले कि हाल में क्या खाया, तो सुझाव बेहतर होंगे।')}<button className="btn" onClick={() => goToWeek(-1)}>{tr("Add last week's meals", 'पिछले हफ़्ते का खाना जोड़ें')}</button></section>

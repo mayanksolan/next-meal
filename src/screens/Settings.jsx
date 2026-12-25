@@ -1,9 +1,11 @@
 import Family from '../components/Family.jsx';
 import Icon from '../components/Icon.jsx';
+import { BackLink } from '../components/Small.jsx';
 import Tabs from '../components/Tabs.jsx';
 import { LANGUAGES } from './Language.jsx';
 import * as store from '../state/store.js';
 import { tr } from '../logic/lang.js';
+import { cameFrom } from '../state/route.js';
 import { chooseLanguage } from '../state/language.js';
 import { useHousehold, useLanguage } from '../state/hooks.js';
 
@@ -28,7 +30,7 @@ export default function Settings() {
   const s = useHousehold(), language = useLanguage();
   return (
     <>
-      <header className="top"><div><a className="round bare white" href="#dishes" aria-label={tr('Back to dishes', 'डिश पर वापस')}><Icon name="back" /></a><h1>{tr('Settings', 'सेटिंग')}</h1></div></header>
+      <header className="top"><div><BackLink /><h1>{tr('Settings', 'सेटिंग')}</h1></div></header>
       <main className="sheet">
         <div className="about"><h2>{tr('Language', 'भाषा')}</h2><p>{tr('For what this phone shows, says and hears.', 'यह फ़ोन इसी भाषा में दिखाएगा, बोलेगा और सुनेगा।')}</p>
           <div className="pair">{LANGUAGES.map(([id, name]) => <button key={id} lang={id === 'mix' ? 'hi-Latn' : id} className={`btn ${language === id ? '' : 'line'}`} aria-pressed={language === id} onClick={() => chooseLanguage(id)}>{name}</button>)}</div>
@@ -42,7 +44,7 @@ export default function Settings() {
         ))}
         <p className="version">{tr(`This version is from ${__MADE__}.`, `ऐप का यह रूप ${__MADE__} का है।`)}</p>
       </main>
-      <Tabs current="dishes" />
+      <Tabs current={cameFrom()} />
     </>
   );
 }

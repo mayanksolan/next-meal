@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useState } from 'react
 import { AppContext } from './AppContext.jsx';
 import Toast from './components/Toast.jsx';
 import Dishes from './screens/Dishes.jsx';
+import FamilyScreen from './screens/FamilyScreen.jsx';
 import Language from './screens/Language.jsx';
 import Month, { LAST_MONTH } from './screens/Month.jsx';
 import Settings from './screens/Settings.jsx';
@@ -16,7 +17,7 @@ import { useFamily, useHousehold, useLanguage, useRoute, useTalk } from './state
 import { go } from './state/route.js';
 import { leave, pause } from './state/talk.js';
 
-const SCREENS = { today: Today, week: Week, cooked: Month, dishes: Dishes, settings: Settings, talk: Talk };
+const SCREENS = { today: Today, week: Week, cooked: Month, dishes: Dishes, settings: Settings, family: FamilyScreen, talk: Talk };
 
 function useTheme(theme) {
   useLayoutEffect(() => {
@@ -54,7 +55,7 @@ export default function App() {
     };
   }, [week, month, filter]);
 
-  const Screen = !language ? Language : !open ? Welcome : route === 'talk' && !talking ? Today : SCREENS[route] ?? Today;
+  const Screen = !language ? Language : !open ? Welcome : (route === 'talk' && !talking) || (route === 'family' && step !== 'in') ? Today : SCREENS[route] ?? Today;
   return (
     <AppContext value={app}>
       <div id="app"><Screen /></div>
