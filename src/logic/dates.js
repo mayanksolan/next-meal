@@ -2,15 +2,44 @@
 import { tr } from './lang.js';
 import { addDays, daysBetween, weekday } from './rules.js';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DAYS_HI = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  DAYS_HI = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
 export const dayName = (d) => tr(DAYS, DAYS_HI)[weekday(d)];
 export const shortDay = (n) => tr(DAYS[n].slice(0, 3), DAYS_HI[n].replace('वार', ''));
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const MONTHS_HI = [
+  'जनवरी',
+  'फ़रवरी',
+  'मार्च',
+  'अप्रैल',
+  'मई',
+  'जून',
+  'जुलाई',
+  'अगस्त',
+  'सितंबर',
+  'अक्टूबर',
+  'नवंबर',
+  'दिसंबर',
+];
 
 export const today = () => {
   const n = new Date();
-  return [n.getFullYear(), n.getMonth() + 1, n.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+  return [n.getFullYear(), n.getMonth() + 1, n.getDate()]
+    .map((x) => String(x).padStart(2, '0'))
+    .join('-');
 };
 // The hour, in one place so the tests can choose it.
 export const clock = { hour: () => new Date().getHours() };
@@ -31,10 +60,17 @@ export function when(d) {
 // How many months `date` is from this month.
 export function monthsFromNow(date) {
   const now = today();
-  return (Number(date.slice(0, 4)) - Number(now.slice(0, 4))) * 12 + Number(date.slice(5, 7)) - Number(now.slice(5, 7));
+  return (
+    (Number(date.slice(0, 4)) - Number(now.slice(0, 4))) * 12 +
+    Number(date.slice(5, 7)) -
+    Number(now.slice(5, 7))
+  );
 }
 // The first and last day of the month `offset` months from now.
 export function monthRange(offset) {
-  const now = today(), y = Number(now.slice(0, 4)), m = Number(now.slice(5, 7)) - 1 + offset, iso = (d) => new Date(d).toISOString().slice(0, 10);
+  const now = today(),
+    y = Number(now.slice(0, 4)),
+    m = Number(now.slice(5, 7)) - 1 + offset,
+    iso = (d) => new Date(d).toISOString().slice(0, 10);
   return [iso(Date.UTC(y, m, 1)), iso(Date.UTC(y, m + 1, 0))];
 }

@@ -3,8 +3,11 @@
 // because a phone reads Hindi badly from English letters.
 import { inLetters } from './hinglish.js';
 
-let lang = 'en', aloud = 0;
-export const useWords = (l) => { lang = ['hi', 'mix'].includes(l) ? l : 'en'; };
+let lang = 'en',
+  aloud = 0;
+export const useWords = (l) => {
+  lang = ['hi', 'mix'].includes(l) ? l : 'en';
+};
 export const hindi = () => lang === 'hi' || (lang === 'mix' && aloud > 0);
 const start = (t) => t.replace(/^[a-z]/, (c) => c.toUpperCase());
 export function tr(en, hi) {
@@ -15,5 +18,15 @@ export function tr(en, hi) {
 }
 // For the conversation, which is said as well as shown: its texts are made in Hindi script, and the
 // screen passes them through `show`.
-export const inScript = (f) => (...args) => { aloud++; try { return f(...args); } finally { aloud--; } };
-export const show = (text) => (lang === 'mix' && /[\u0900-\u097f]/.test(text) ? start(inLetters(text)) : text);
+export const inScript =
+  (f) =>
+  (...args) => {
+    aloud++;
+    try {
+      return f(...args);
+    } finally {
+      aloud--;
+    }
+  };
+export const show = (text) =>
+  lang === 'mix' && /[\u0900-\u097f]/.test(text) ? start(inLetters(text)) : text;

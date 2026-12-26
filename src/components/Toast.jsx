@@ -7,7 +7,11 @@ export default function Toast() {
   return (
     <div id="toast" role="status" className={t ? 'on' : ''}>
       {t && <p>{show(t.text)}</p>}
-      {t?.undoable && <button className="link" onClick={undo}>{tr('Undo', 'वापस लें')}</button>}
+      {t?.undoable && (
+        <button className="link" onClick={undo}>
+          {tr('Undo', 'वापस लें')}
+        </button>
+      )}
     </div>
   );
 }

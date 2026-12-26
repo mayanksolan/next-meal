@@ -8,8 +8,21 @@ import { cameFrom } from '../state/route.js';
 export default function FamilyScreen() {
   return (
     <>
-      <header className="top"><div><BackLink /><h1>{tr('Add family', 'परिवार जोड़ें')}</h1></div><p>{tr('Everyone you add sees and changes the same dishes and meals.', 'जिन्हें जोड़ेंगे, वे यही डिश और खाना देखेंगे और बदल सकेंगे।')}</p></header>
-      <main className="sheet"><Family /></main>
+      <header className="top">
+        <div>
+          <BackLink />
+          <h1>{tr('Add family', 'परिवार जोड़ें')}</h1>
+        </div>
+        <p>
+          {tr(
+            'Everyone you add sees and changes the same dishes and meals.',
+            'जिन्हें जोड़ेंगे, वे यही डिश और खाना देखेंगे और बदल सकेंगे।',
+          )}
+        </p>
+      </header>
+      <main className="sheet">
+        <Family />
+      </main>
       <Tabs current={cameFrom()} />
     </>
   );
