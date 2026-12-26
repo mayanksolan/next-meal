@@ -161,3 +161,9 @@ test('Hindi and English mixed, in either script', () => {
     for (const k in more) assert.deepEqual(r[k], more[k], `${t} → ${roman(t)}: ${k}`);
   }
 });
+
+test('“ki” in a dish’s name is not heard as “khaya” or “kya”', () => {
+  for (const t of ['aloo ki sabji', 'moong ki dal', 'makke ki roti']) assert.equal(roman(t), t);
+  assert.equal(roman('aaj aloo ki sabji banayenge'), 'today make aloo ki sabji');
+  assert.equal(roman('kal gobi ki sabji khayi thi'), 'yesterday gobi ki sabji khaya');
+});

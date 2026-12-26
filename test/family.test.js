@@ -4,6 +4,7 @@ import { logMeal } from '../src/logic/rules.js';
 import { apply, changes, fromRecords, toRecords } from '../src/logic/shared.js';
 import {
   addPerson,
+  deleteFamily,
   family,
   join,
   open,
@@ -11,6 +12,8 @@ import {
   signOut,
   startFamily,
 } from '../src/state/family.js';
+import { makeCopy, readCopy } from '../src/logic/copy.js';
+import { toast } from '../src/state/save.js';
 import * as store from '../src/state/store.js';
 
 // A pretend phone memory and a pretend internet.
@@ -58,6 +61,12 @@ function internet(families = [], records = {}) {
       net.families = net.families.map((f) =>
         f.id === id ? { ...f, emails: [...f.emails, email] } : f,
       );
+      net.tellFamilies();
+    },
+    deleteFamily: async (id) => {
+      if (net.broken) throw new Error('failed');
+      net.families = net.families.filter((f) => f.id !== id);
+      delete net.records[id];
       net.tellFamilies();
     },
     removePerson: async (id, email) => {
@@ -159,6 +168,39 @@ test('adding someone checks the address', async () => {
   assert.match(await addPerson(' B@x.in '), /already/);
   assert.equal(await addPerson('Dadi@x.in'), '');
   assert.ok(family.get().family.emails.includes('dadi@x.in'));
+});
+
+test('deleting a family removes it, and a failed try leaves it open', async () => {
+  const net = internet([shared()], { f1: household() });
+  await begin(net, 'a@x.in');
+  join('f1');
+  net.broken = true;
+  assert.equal(await deleteFamily(), false);
+  assert.equal(step(), 'in');
+  assert.ok(store.get().days['2026-12-20']);
+  net.broken = false;
+  navigator.onLine = false;
+  assert.equal(await deleteFamily(), false);
+  navigator.onLine = true;
+  assert.equal(net.families.length, 1);
+  assert.equal(await deleteFamily(), true);
+  assert.equal(step(), 'choose');
+  assert.deepEqual(family.get().families, []);
+  assert.deepEqual(store.get().days, {});
+  assert.equal(memory.get('next-meal-family'), undefined);
+  assert.match(toast.get().text, /was deleted/);
+});
+
+test('a copy put back in a family reaches everyone, and undo takes it back', async () => {
+  const net = internet([shared()], { f1: household() });
+  await begin(net, 'b@x.in');
+  join('f1');
+  const { household: old } = readCopy(makeCopy(store.get(), '2026-12-20'));
+  store.set(logMeal(store.get(), '2026-12-21', ['chole']));
+  store.set({ ...old, theme: 'turmeric' });
+  assert.deepEqual(Object.keys(fromRecords(net.records.f1).days), ['2026-12-20']);
+  store.undo();
+  assert.deepEqual(Object.keys(fromRecords(net.records.f1).days), ['2026-12-20', '2026-12-21']);
 });
 
 test('signing out starts the app afresh even when it fails part way', async () => {

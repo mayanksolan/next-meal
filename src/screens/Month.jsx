@@ -19,7 +19,7 @@ function LongestWait() {
       .filter((x) => x.last),
     [oldest] = made.sort((a, b) => (a.last < b.last ? -1 : 1));
   return (
-    <p className="hint end">
+    <aside className="hint end">
       {oldest ? (
         <>
           {tr('Longest wait:', 'सबसे ज़्यादा दिन से नहीं बना:')} <b>{low(nameOf(oldest.dish))}</b>
@@ -31,7 +31,7 @@ function LongestWait() {
           'अभी कुछ दर्ज नहीं है। किसी दिन को दबाकर उसका हफ़्ता खोलें और जो खाया था वह जोड़ें।',
         )
       )}
-    </p>
+    </aside>
   );
 }
 

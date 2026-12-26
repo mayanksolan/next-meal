@@ -176,7 +176,7 @@ const SAID = Object.entries({
   zomato: 'जोमैटो,ज़ोमैटो',
   bahar: 'बाहर',
   restaurant: 'होटल,रेस्टोरेंट,रेस्टोरेन्ट,रेस्तरां,ढाबा,ढाबे',
-  khaya: 'खाया,खा लिया,खाकर',
+  khaya: 'खाया,खाई,खायी,खा लिया,खाकर',
   went: 'गए,गये',
   quick: 'जल्दी,झटपट,आसान,फटाफट',
   different: 'दूसरा,दूसरी,दूसरे,अलग,बदलो,बदल दो,बदलना,अगला,अगली',
@@ -256,13 +256,16 @@ const MARKS = new Set(
     .map(sound),
 );
 
+// The "ki" in "aloo ki sabji" sounds like "kya" and "khaya", but it is part of a dish's name.
+const heard = (w) => (w.toLowerCase() === 'ki' ? 'KI' : sound(w));
+
 const VERBS = ['bought', 'making', 'make', 'made'];
 
 export function roman(text) {
   const ws = split(text),
     script = isHindi(text);
-  if (!script && !(ws.length > 1 && ws.some((w) => MARKS.has(sound(w))))) return text;
-  const ps = ws.map((w) => (script ? plain(w).toLowerCase() : sound(w))),
+  if (!script && !(ws.length > 1 && ws.some((w) => MARKS.has(heard(w))))) return text;
+  const ps = ws.map((w) => (script ? plain(w).toLowerCase() : heard(w))),
     list = script ? SAID : LATIN;
   let out = [],
     past = false;

@@ -3,3 +3,5 @@
 node_modules/
 .env*
 dist/
+# copies of a family's meals
+next-meal-*.json

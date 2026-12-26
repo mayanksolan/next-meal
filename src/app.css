@@ -277,6 +277,7 @@ nav [aria-current] span {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: inherit;
+  min-height: 44px;
 }
 .cal {
   flex: 1 0 auto;
@@ -931,6 +932,26 @@ summary.group {
 .family li span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.btn.danger {
+  border-color: var(--late);
+  background: var(--late);
+  color: #fff;
+}
+.family .link.late {
+  display: block;
+}
+.family li .link.late {
+  display: inline-block;
+}
+.delete {
+  margin-top: 14px;
+}
+.delete .pair {
+  margin-top: 12px;
+}
+.about .problem {
+  margin-top: 10px;
 }
 .link.late {
   color: var(--late);

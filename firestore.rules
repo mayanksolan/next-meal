@@ -20,6 +20,9 @@ service cloud.firestore {
         && request.resource.data.owner == resource.data.owner
         && (resource.data.owner == me() || request.resource.data.emails.hasAll(resource.data.emails.removeAll([me()])));
 
+      // Only the person who started the family can delete it, together with its dishes and meals.
+      allow delete: if signedIn() && resource.data.owner == me();
+
       match /data/{record} {
         function familyNow() { return get(/databases/$(database)/documents/families/$(family)).data; }
         function familyAfter() { return getAfter(/databases/$(database)/documents/families/$(family)).data; }
@@ -27,6 +30,7 @@ service cloud.firestore {
         // "After", because a new family and its dishes are saved together.
         allow create, update: if signedIn() && me() in familyAfter().emails
           && record.matches('^(dishes|home|[0-9]{4}-[0-9]{2})$');
+        allow delete: if signedIn() && familyNow().owner == me();
       }
     }
   }

@@ -6,8 +6,10 @@ import {
   deleteField,
   doc,
   FieldPath,
+  getDocsFromServer,
   onSnapshot,
   query,
+  runTransaction,
   updateDoc,
   where,
   writeBatch,
@@ -63,6 +65,14 @@ export function records(db) {
       for (const [name, { data, fields }] of by)
         batch.set(record(id, name), data, { mergeFields: fields });
       return batch.commit();
+    },
+    // Everything at once, and only with internet: a transaction is never kept for later.
+    async deleteFamily(id) {
+      const all = await getDocsFromServer(collection(db, 'families', id, 'data'));
+      await runTransaction(db, async (t) => {
+        for (const d of all.docs) t.delete(d.ref);
+        t.delete(family(id));
+      });
     },
     addPerson: (id, email) => updateDoc(family(id), { emails: arrayUnion(email) }),
     removePerson: (id, email) => updateDoc(family(id), { emails: arrayRemove(email) }),

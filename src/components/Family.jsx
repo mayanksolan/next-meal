@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useFamily } from '../state/hooks.js';
-import { addPerson, removePerson, signOut } from '../state/family.js';
+import { addPerson, deleteFamily, removePerson, signOut } from '../state/family.js';
 import { showToast } from '../state/save.js';
 import { tr } from '../logic/lang.js';
 
@@ -20,6 +20,44 @@ async function sendLink(name) {
     if (e.name !== 'AbortError')
       showToast(tr(`Send them this address: ${url}`, `उन्हें यह पता भेजें: ${url}`));
   }
+}
+
+// For the person who started the family. It asks first, because this cannot be undone.
+function DeleteFamily({ name }) {
+  const [asking, setAsking] = useState(false),
+    [busy, setBusy] = useState(false);
+  async function remove() {
+    setBusy(true);
+    if (!(await deleteFamily())) {
+      setBusy(false);
+      setAsking(false);
+    }
+  }
+  if (!asking)
+    return (
+      <button className="link late" onClick={() => setAsking(true)}>
+        {tr('Delete this family', 'यह परिवार मिटाएं')}
+      </button>
+    );
+  return (
+    <div className="delete" role="alert">
+      <p>
+        <b>{tr(`Delete ${name}?`, `${name} को मिटाएं?`)}</b>{' '}
+        {tr(
+          'Its dishes and meals are deleted for everyone, and this cannot be undone. Save a copy first if you may want them later.',
+          'इसकी डिश और खाना सबके लिए मिट जाएगा, और वापस नहीं आएगा। बाद में चाहिए हो तो पहले कॉपी सेव कर लें।',
+        )}
+      </p>
+      <div className="pair">
+        <button className="btn line" disabled={busy} onClick={() => setAsking(false)}>
+          {tr('Cancel', 'रहने दें')}
+        </button>
+        <button className="btn danger" disabled={busy} onClick={remove}>
+          {busy ? tr('Deleting…', 'मिट रहा है…') : tr('Delete', 'मिटाएं')}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 // Who shares these meals. Anyone can add people; only the person who started the family can remove others.
@@ -109,6 +147,7 @@ export default function Family() {
       <button className="link" onClick={signOut}>
         {tr('Sign out on this phone', 'इस फ़ोन पर साइन आउट करें')}
       </button>
+      {family.owner === person.email && <DeleteFamily name={family.name} />}
     </section>
   );
 }

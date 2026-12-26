@@ -97,7 +97,7 @@ export default function Today() {
         <AddRow />
       </main>
       {Object.keys(s.days).length === 0 && (
-        <section className="hint">
+        <aside className="hint">
           {tr(
             'Suggestions get better once the app knows what you ate lately.',
             'ऐप को पता चले कि हाल में क्या खाया, तो सुझाव बेहतर होंगे।',
@@ -105,7 +105,7 @@ export default function Today() {
           <button className="btn" onClick={() => goToWeek(-1)}>
             {tr("Add last week's meals", 'पिछले हफ़्ते का खाना जोड़ें')}
           </button>
-        </section>
+        </aside>
       )}
       <section
         className="cal"

@@ -187,6 +187,37 @@ export const removePerson = (email) =>
     .removePerson(family.get().family.id, email)
     .catch(() => showToast(tr(`${email} could not be removed.`, `${email} को हटा नहीं पाए।`)));
 
+// Deletes the family and its meals for everyone. Returns whether it worked.
+export async function deleteFamily() {
+  const { id, name } = family.get().family;
+  if (!navigator.onLine) {
+    showToast(offline());
+    return false;
+  }
+  try {
+    await cloud.deleteFamily(id);
+  } catch {
+    showToast(
+      tr(
+        `${name} could not be deleted. Please try again.`,
+        `${name} को मिटा नहीं पाए। फिर कोशिश करें।`,
+      ),
+    );
+    return false;
+  }
+  if (openId === id) {
+    close();
+    remember(null);
+    update({
+      step: 'choose',
+      family: null,
+      families: family.get().families.filter((f) => f.id !== id),
+    });
+  }
+  showToast(tr(`${name} was deleted.`, `${name} मिटा दिया गया।`));
+  return true;
+}
+
 // Waits for changes still on their way, because signing out clears this phone's copy.
 export async function signOut() {
   const sent = await Promise.race([

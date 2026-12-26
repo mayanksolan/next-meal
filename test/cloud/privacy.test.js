@@ -170,3 +170,21 @@ test('someone who is removed loses access straight away', async () => {
   await refused(getDocs(collection(mummy.db, 'families', id, 'data')));
   await refused(updateDoc(dishes(mummy), { items: {} }));
 });
+test('only the person who started a family can delete it, and nothing is left behind', async () => {
+  await papa.addPerson(id, 'mummy@x.in');
+  await refused(mummy.deleteFamily(id));
+  await refused(stranger.deleteFamily(id));
+  await refused(deleteDoc(dishes(mummy)));
+  const other = await stranger.startFamily('stranger@x.in', 'Other', toRecords(home()));
+  await refused(papa.deleteFamily(other));
+  await papa.deleteFamily(id);
+  assert.ok((await getDoc(doc(stranger.db, 'families', other, 'data', 'dishes'))).exists());
+  await refused(getDoc(dishes(papa)));
+  // A phone that was offline cannot bring part of it back.
+  await refused(mummy.send(id, changes(home(), logMeal(home(), '2026-12-25', ['rajma']))));
+  const left = await until(
+    (tell, fail) => mummy.watchFamilies('mummy@x.in', tell, fail),
+    (_, sure) => sure,
+  );
+  assert.deepEqual(left, []);
+});

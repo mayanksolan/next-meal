@@ -27,6 +27,8 @@ Run `npm install` once, then `npm start`, and open http://localhost:8792. Run th
 - [x] A gear icon for Settings, on Today and Dishes, and "Add family" on Today, which opens the family list by itself (25 December). "Send the link" adds the email that is typed first
 - [x] Today shows three days before and after today in bigger boxes, instead of two full weeks (25 December)
 - [x] Today moves on to tomorrow at 5 pm, not when lunch is saved; breakfast can be said, typed or picked (25 December)
+- [x] Code checks like Clutchwork's: formatter, linter and tests before every release, a crash page, smaller files (26 December)
+- [x] Settings can save a copy of the dishes and meals and put one back; the person who started a family can delete it (26 December). Deleting needs the new `firestore.rules` pasted in the Firebase console
 
 ## Next
 

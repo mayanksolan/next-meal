@@ -228,3 +228,65 @@ test('a typed breakfast is found on the list, or added to it', () => {
   const [s, id] = withBreakfast(empty(), 'cornflakes');
   assert.deepEqual([byId(s, id).name, byId(s, id).role], ['Cornflakes', 'breakfast']);
 });
+
+test('leftovers are saved without a dish, so what was due stays due', () => {
+  assert.equal(say('leftovers today').title, 'Leftovers today');
+  assert.deepEqual(store.get().days[NOW], { dishes: [], leftovers: true });
+  assert.match(say('tell the cook').lines[0], /leftovers, no lunch to make/);
+});
+test('the cook hears about lunch, tomorrow’s breakfast and what to soak', () => {
+  store.set({ ...empty(), pins: { [NOW]: ['arhar', 'gobi-aloo'], [TOMORROW]: ['rajma'] } });
+  const { title, lines } = say('tell the cook');
+  assert.equal(title, 'For the cook');
+  assert.equal(lines[0], 'Today: Arhar dal and gobi aloo.');
+  assert.match(lines[1], /^Tomorrow's breakfast, if there is time: /);
+  assert.equal(lines[2], 'Soak tonight: rajma.');
+  assert.match(say('eating out for lunch today', 'tell the cook').lines[0], /no lunch to make/);
+});
+test('when a dish was last made', () => {
+  assert.match(say('when did we last make rajma').lines[0], /Not saved/);
+  say('arhar dal and gobi aloo yesterday', 'when did we last make arhar dal');
+  assert.match(talk.get().lines[0], /^Last made yesterday, on /);
+});
+test('vegetables are remembered when bought and forgotten when finished', () => {
+  say('we bought palak');
+  assert.deepEqual(store.get().veg, [{ name: 'palak', date: NOW }]);
+  assert.equal(say('palak is finished').title, 'Palak');
+  assert.deepEqual(store.get().veg, []);
+});
+test('for a vegetable with no dish, the app asks what is made with it', () => {
+  say('we bought kaddu', 'gobi aloo');
+  assert.ok(byId(store.get(), 'gobi-aloo').veg.includes('kaddu'));
+  store.set(empty());
+  assert.equal(say('we bought kaddu', 'kaddu ki sabji').add.name, 'Kaddu sabji');
+});
+test('another sabji, another dal, or not this dish', () => {
+  const ids = () => talk.get().proposal.ids,
+    [dal, sabji] = say('whats for lunch').proposal.ids;
+  say('different sabji');
+  assert.equal(ids()[0], dal);
+  assert.notEqual(ids()[1], sabji);
+  store.set(empty());
+  say('whats for lunch', 'different dal');
+  assert.notEqual(ids()[0], dal);
+  assert.equal(ids()[1], sabji);
+  store.set(empty());
+  say(`not ${byId(store.get(), dal).name}`);
+  assert.ok(!ids().includes(dal));
+  store.set(empty());
+  assert.ok(byId(store.get(), say('something quick').proposal.ids[0]).quick);
+});
+test('another breakfast is offered, and yes saves it', () => {
+  const [first] = say('breakfast today').proposal.ids,
+    [second] = say('something else').proposal.ids;
+  assert.notEqual(second, first);
+  say('yes');
+  assert.deepEqual(store.get().days[NOW].dishes, [second]);
+  assert.match(say('breakfast today').lines[0], /Saved for breakfast/);
+});
+test('a dish that is not soaked is planned for tomorrow', () => {
+  assert.equal(say("let's make lobia").pending.type, 'soak');
+  say('no');
+  assert.deepEqual(store.get().days, {});
+  assert.equal(store.get().pins[TOMORROW][0], 'lobiya');
+});

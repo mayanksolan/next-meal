@@ -1,3 +1,4 @@
+import Copy from '../components/Copy.jsx';
 import Family from '../components/Family.jsx';
 import Icon from '../components/Icon.jsx';
 import { BackLink } from '../components/Small.jsx';
@@ -100,6 +101,7 @@ export default function Settings() {
           </div>
         </div>
         <Family />
+        <Copy />
         <div className="about">
           <h2>{tr('Colours', 'रंग')}</h2>
           <p>{tr('This changes only your phone.', 'यह सिर्फ़ आपके फ़ोन पर बदलेगा।')}</p>
