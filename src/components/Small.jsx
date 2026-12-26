@@ -5,7 +5,7 @@ import { tr } from '../logic/lang.js';
 import { mealText } from '../logic/household.js';
 import { cameFrom } from '../state/route.js';
 import { useFamily } from '../state/hooks.js';
-import { start } from '../state/talk.js';
+import { start } from '../state/talk/index.js';
 
 export const Holes = () => <div className="holes" aria-hidden="true" />;
 

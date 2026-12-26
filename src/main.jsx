@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import Crash from './components/Crash.jsx';
 import config from './firebase.js';
 import { open } from './state/family.js';
 import { load } from './state/store.js';
@@ -10,7 +11,9 @@ load();
 if (config) open(() => import('./state/cloud.js').then((m) => m.connect(config)));
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <Crash>
+      <App />
+    </Crash>
   </StrictMode>,
 );
 

@@ -15,7 +15,7 @@ import { addDays, daysBetween } from './logic/rules.js';
 import { monday, monthsFromNow, today } from './logic/dates.js';
 import { useFamily, useHousehold, useLanguage, useRoute, useTalk } from './state/hooks.js';
 import { go } from './state/route.js';
-import { leave, pause } from './state/talk.js';
+import { leave, pause } from './state/talk/index.js';
 
 const SCREENS = {
   today: Today,

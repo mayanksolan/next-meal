@@ -60,7 +60,7 @@ globalThis.SpeechRecognition = class {
 globalThis.location = { hash: '#talk' };
 const { limits } = await import('../src/state/voice.js');
 const store = await import('../src/state/store.js'),
-  { answer, hear, start, talk } = await import('../src/state/talk.js');
+  { answer, hear, start, talk } = await import('../src/state/talk/index.js');
 (await import('../src/logic/dates.js')).clock.hour = () => 10;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -203,8 +203,8 @@ test('a browser that never starts listening is named, and typing works', () =>
 
 // ---- In Hindi ----
 test('in Hindi it listens, asks and answers in Hindi', async () => {
-  const { useWords } = await import('../src/logic/lang.js');
-  useWords('hi');
+  const { setWords } = await import('../src/logic/lang.js');
+  setWords('hi');
   micIs('granted', 1);
   spoken.length = 0;
   replies.push({ heard: 'आज हम लोबिया और टमाटर आलू बना रहे हैं' });
@@ -224,11 +224,11 @@ test('in Hindi it listens, asks and answers in Hindi', async () => {
     spoken.every((t) => !/[a-z]/i.test(t)),
     spoken.join(' | '),
   );
-  useWords('en');
+  setWords('en');
 });
 test('in Hinglish it shows English letters and speaks Hindi', async () => {
-  const { show, useWords } = await import('../src/logic/lang.js');
-  useWords('mix');
+  const { show, setWords } = await import('../src/logic/lang.js');
+  setWords('mix');
   spoken.length = 0;
   replies.push({ heard: 'आज हम लोबिया और भिंडी बना रहे हैं' });
   start();
@@ -247,5 +247,5 @@ test('in Hinglish it shows English letters and speaks Hindi', async () => {
     { nameOf } = await import('../src/logic/words.js');
   assert.equal(when((await import('../src/logic/dates.js')).today()), 'aaj');
   assert.equal(nameOf({ name: 'Arhar dal' }), 'Arhar dal');
-  useWords('en');
+  setWords('en');
 });

@@ -1,12 +1,12 @@
 // The language chosen on this phone: 'en', 'hi', 'mix' (Hinglish), or null until someone has chosen.
-import { useWords } from '../logic/lang.js';
+import { setWords } from '../logic/lang.js';
 import { tiny } from './tiny.js';
 
 const KEY = 'next-meal-language',
   known = (l) => (['en', 'hi', 'mix'].includes(l) ? l : null);
 export const language = tiny(null);
 function show(l) {
-  useWords(l);
+  setWords(l);
   if (globalThis.document) document.documentElement.lang = l === 'mix' ? 'hi-Latn' : (l ?? 'en');
   language.set(l);
 }

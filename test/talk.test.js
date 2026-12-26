@@ -5,7 +5,7 @@ import { addDays, awayOn, byId, logMeal } from '../src/logic/rules.js';
 import { clock, today } from '../src/logic/dates.js';
 import { breakfastPlan, lunchPlan, saveDay, withBreakfast } from '../src/logic/household.js';
 import * as store from '../src/state/store.js';
-import { answer, start, talk } from '../src/state/talk.js';
+import { answer, start, talk } from '../src/state/talk/index.js';
 
 const NOW = today(),
   TOMORROW = addDays(NOW, 1),

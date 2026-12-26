@@ -5,7 +5,7 @@ import { inLetters } from './hinglish.js';
 
 let lang = 'en',
   aloud = 0;
-export const useWords = (l) => {
+export const setWords = (l) => {
   lang = ['hi', 'mix'].includes(l) ? l : 'en';
 };
 export const hindi = () => lang === 'hi' || (lang === 'mix' && aloud > 0);

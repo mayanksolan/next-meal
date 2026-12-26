@@ -2,7 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { logMeal } from '../src/logic/rules.js';
 import { apply, changes, fromRecords, toRecords } from '../src/logic/shared.js';
-import { addPerson, family, join, open, removePerson, startFamily } from '../src/state/family.js';
+import {
+  addPerson,
+  family,
+  join,
+  open,
+  removePerson,
+  signOut,
+  startFamily,
+} from '../src/state/family.js';
 import * as store from '../src/state/store.js';
 
 // A pretend phone memory and a pretend internet.
@@ -151,4 +159,39 @@ test('adding someone checks the address', async () => {
   assert.match(await addPerson(' B@x.in '), /already/);
   assert.equal(await addPerson('Dadi@x.in'), '');
   assert.ok(family.get().family.emails.includes('dadi@x.in'));
+});
+
+test('signing out starts the app afresh even when it fails part way', async () => {
+  const net = internet();
+  await open(async () => ({
+    ...net,
+    allSent: async () => {},
+    signOut: async () => {
+      throw new Error('failed');
+    },
+  }));
+  let reloaded = 0;
+  globalThis.location = { hash: '', reload: () => reloaded++ };
+  try {
+    await signOut().catch(() => {});
+  } finally {
+    delete globalThis.location;
+  }
+  assert.equal(reloaded, 1);
+});
+
+test('meals that cannot be read are kept aside, and a full phone still opens', () => {
+  const { setItem } = globalThis.localStorage;
+  memory.set('next-meal', '{broken');
+  assert.ok(store.load().dishes.length);
+  assert.equal(memory.get('next-meal-unreadable'), '{broken');
+  globalThis.localStorage.setItem = () => {
+    throw new Error('full');
+  };
+  try {
+    assert.ok(store.load().dishes.length);
+  } finally {
+    globalThis.localStorage.setItem = setItem;
+    memory.clear();
+  }
 });

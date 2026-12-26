@@ -203,6 +203,10 @@ export async function signOut() {
   remember(null);
   close();
   stopFamilies?.();
-  await cloud.signOut();
-  globalThis.location?.reload();
+  try {
+    await cloud.signOut();
+  } finally {
+    // Starts afresh even if that failed part way, and shows whether anyone is still signed in.
+    globalThis.location?.reload();
+  }
 }

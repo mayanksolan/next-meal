@@ -1,7 +1,7 @@
 import { useApp } from '../AppContext.jsx';
 import Icon from '../components/Icon.jsx';
 import { Holes, RoundButton } from '../components/Small.jsx';
-import { answer, hear, home, stopToType } from '../state/talk.js';
+import { answer, hear, home, stopToType } from '../state/talk/index.js';
 import { useTalk } from '../state/hooks.js';
 import { show, tr } from '../logic/lang.js';
 

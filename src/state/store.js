@@ -30,6 +30,15 @@ const show = (next) => {
   for (const f of watchers) f();
 };
 
+// Meals that cannot be read are kept, in case they can be rescued later.
+function setAside(raw) {
+  try {
+    localStorage.setItem(KEY + '-unreadable', raw);
+  } catch {
+    /* no room for a second copy */
+  }
+}
+
 export function load() {
   loadLanguage();
   let raw = null;
@@ -37,8 +46,8 @@ export function load() {
     raw = localStorage.getItem(KEY);
     state = raw ? { ...fresh(), ...migrate(JSON.parse(raw)) } : fresh();
   } catch {
-    if (raw) localStorage.setItem(KEY + '-unreadable', raw);
     state = fresh();
+    if (raw) setAside(raw);
   }
   navigator.storage?.persist?.();
   return state;

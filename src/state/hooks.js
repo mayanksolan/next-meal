@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { family } from './family.js';
 import { language } from './language.js';
 import { toast } from './save.js';
-import { talk } from './talk.js';
+import { talk } from './talk/index.js';
 import * as address from './route.js';
 
 export const useHousehold = () => useSyncExternalStore(store.subscribe, store.get);
